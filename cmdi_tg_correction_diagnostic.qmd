@@ -9,7 +9,7 @@ editor_options:
 ```{r}
 #| label: environment
 #| eval: true
-load("/Users/macbookpro/Desktop/Rprojects/codiet3/.RData")                                           
+load("/Users/macbookpro/Desktop/Rprojects/codiet3/.RData")                                            
 ```
 ```{r}
 #| label: setup
@@ -20,14 +20,14 @@ library(patchwork)
 # library(readxl)
 library(Hmisc)
 library(desirability2)
-library(knitr)
+library(knitr) 
 ```
 
 # Purpose and scope
 
 Triglyceride values were found to be inaccurate for a substantial share of
 observations in the biochemical panel. Because triglycerides are one of the four
-components from which the Composite Metabolic Desirability Index (CMDI) is built,
+components from which the Composite Metabolic Desirability Index (CMSI) is built,
 the correction propagates into the outcome of the clinical prediction model
 rather than into a single predictor.
 
@@ -44,13 +44,20 @@ Three constructions are compared:
 | **v2** | corrected | data-driven (`use_data = TRUE`) |
 | **v3** | corrected | fixed clinical bounds (`use_data = FALSE`) |
 
+A fourth construction, **v4**, was added in November 2026. It is v3 with the
+HDL component anchored at the sex-specific IDF criteria (40 mg/dL for men, 50
+mg/dL for women) instead of a single 45 mg/dL. It is described in its own
+section, [Revision: sex-specific HDL anchor (v4)](#sec-v4), and is the
+construction now adopted. The sections before it document v1 to v3 as they were
+assessed at the time and are left unchanged apart from cross-references.
+
 The three pairwise comparisons separate the two sources of change: v1 → v2
 isolates the data correction, v2 → v3 isolates the parameterisation, and v1 → v3
 gives the total that downstream reporting would have to absorb.
 
 The prediction model is an ordinal regression one, which is
 rank-based and invariant to monotone transformations of the outcome. Changes in
-the *scale* or *spread* of the CMDI therefore have no effect on the fitted model;
+the *scale* or *spread* of the CMSI therefore have no effect on the fitted model;
 only changes in the *ordering* of participants do. Rank correlation is used
 throughout as the primary measure of impact for this reason.
 
@@ -185,6 +192,10 @@ BOUNDS
 | HDL | `d_min` | 10 | 130 | 45 | 0.5 | 2.010 |
 | GLU | `d_max` | 40 | 500 | 100 | 0.5 | 0.340 |
 
+The HDL row applies to v3. In v4 the HDL bounds and target are the same, but the
+anchor is 40 mg/dL for men and 50 mg/dL for women, which gives scales of 2.409
+and 1.710 (see [v4](#sec-v4)).
+
 A small floor is applied to each component before aggregation. Under a geometric
 mean a single component at zero forces the whole index to zero, so the floor
 prevents one extreme value from erasing the information in the other three. With
@@ -225,11 +236,11 @@ zero on that component. Because the index is a geometric mean, that zero
 propagates to the whole index.
 
 The clearest example is ID 132 at timepoint 3. Their triglyceride value is 35
-mg/dL in both the original and corrected datasets, it did not change. Their CMDI
+mg/dL in both the original and corrected datasets, it did not change. Their CMSI
 nonetheless fell from 43.5 to 0, because the sample minimum moved from 15.47 up
 to 35, making them the new floor-holder.
 
-| ID | Timepoint | TRIG (v1) | TRIG (v2) | CMDI v1 | CMDI v2 |
+| ID | Timepoint | TRIG (v1) | TRIG (v2) | CMSI v1 | CMSI v2 |
 |---|---|---:|---:|---:|---:|
 | 132 | 3 | 35.0 | 35.0 | 43.5 | 0.0 |
 | 207 | 1 | 15.5 | 35.4 | 0.0 | 19.6 |
@@ -241,7 +252,7 @@ quantity, and it is incompatible with applying the index to an external cohort.
 ## A clinically implausible score
 
 ID 132 at timepoint 3 has BMI 31.1, HDL 50, glucose 96 and triglycerides 35. A
-CMDI of zero places this participant at the most metabolically desirable end of
+CMSI of zero places this participant at the most metabolically desirable end of
 the scale, which is not a reasonable description of someone in the obese BMI
 range. The zero is an artefact of the floor mechanism rather than a summary of
 their metabolic state.
@@ -307,7 +318,9 @@ propagates to a 36% change in the scale parameter, gives it more weight than it
 can carry. Two of the four anchors are also not clean IDF thresholds: the HDL
 anchor of 45 mg/dL is a sex-neutral compromise between the 40 mg/dL and 50 mg/dL
 criteria, and BMI > 30 is the IDF's surrogate provision for when waist
-circumference is unavailable rather than the primary criterion.
+circumference is unavailable rather than the primary criterion. The HDL
+compromise was later found to create a sex effect in the prediction model and
+was replaced by the sex-specific criteria in [v4](#sec-v4).
 
 A single anchor is used for all four components instead. The justification is
 that the IDF assigns equal status to each criterion (each contributes one
@@ -324,10 +337,10 @@ $$\log d_i = s_i \log f_i = \log c \cdot \frac{\log f_i}{\log f_{a,i}}$$
 
 and the log of the aggregated index is
 
-$$\log \text{CMDI} = \frac{1}{4}\sum_i \log d_i = \log c \cdot K, \qquad
+$$\log \text{CMSI} = \frac{1}{4}\sum_i \log d_i = \log c \cdot K, \qquad
 K = \frac{1}{4}\sum_i \frac{\log f_i}{\log f_{a,i}}$$
 
-$K$ does not involve $c$, so $\text{CMDI} = c^{K}$ is a strictly monotone function
+$K$ does not involve $c$, so $\text{CMSI} = c^{K}$ is a strictly monotone function
 of the same underlying quantity for any $c \in (0,1)$. Participant ordering is
 therefore identical for every uniform anchor, and because all component
 influences scale by $|\log c|$ together, the relative weighting is unchanged as
@@ -337,7 +350,7 @@ well.
 #| label: anchor-invariance
 #| eval: true
 
-cmdi_with_target <- function(dat, BOUNDS, c_target) {
+CMSI_with_target <- function(dat, BOUNDS, c_target) {
   B <- BOUNDS |> mutate(target = c_target) |>
     rowwise() |> mutate(scale = scale_for(anchor, low, high, target, kind)) |> ungroup()
   gb <- function(cp, f) B[[f]][B$comp == cp]
@@ -359,11 +372,11 @@ cmdi_with_target <- function(dat, BOUNDS, c_target) {
 
 anchor_check <- tibble(c_target = c(0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)) |>
   mutate(
-    idx      = map(c_target, ~ cmdi_with_target(bp_rf_input, BOUNDS, .x)),
+    idx      = map(c_target, ~ CMSI_with_target(bp_rf_input, BOUNDS, .x)),
     median   = map_dbl(idx, median),
     min      = map_dbl(idx, min),
     max      = map_dbl(idx, max),
-    spearman = map_dbl(idx, ~ cor(.x, cmdi_with_target(bp_rf_input, BOUNDS, 0.5),
+    spearman = map_dbl(idx, ~ cor(.x, CMSI_with_target(bp_rf_input, BOUNDS, 0.5),
                                   method = "spearman"))
   ) |>
   select(-idx)
@@ -375,6 +388,11 @@ The rank correlation against the reference is exactly 1 for every value tested,
 confirming that the choice is a labelling decision. A value of 0.5 is used as the
 midpoint of the scale, and the `Methods` section of the paper can state plainly that 
 the specific value is inconsequential.
+
+The argument carries over to v4 unchanged. There the anchor fraction $f_{a,i}$
+of the HDL component depends on the participant's sex, but it still does not
+involve $c$, so $K$ remains free of $c$ and the ordering is the same for every
+uniform target.
 
 # Assembling the comparison
 
@@ -474,7 +492,7 @@ which is consistent with the limitation already noted in the manuscript.
 
 ```{r}
 #| label: fig-distributions
-#| fig-cap: "CMDI distributions under the three constructions, with the published cut-point and the re-derived cut-point marked."
+#| fig-cap: "CMSI distributions under the three constructions, with the published cut-point and the re-derived cut-point marked."
 #| fig-width: 6
 #| fig-height: 7
 #| eval: true
@@ -483,23 +501,23 @@ theme_set(ggstatsplot::theme_ggstatsplot())
 
 long3 <- cmp |>
   select(ms_score_v1, ms_score_v2, ms_score_v3) |>
-  pivot_longer(everything(), names_to = "version", values_to = "cmdi") |>
+  pivot_longer(everything(), names_to = "version", values_to = "CMSI") |>
   mutate(version = recode(version,
                           ms_score_v1 = "v1 original",
                           ms_score_v2 = "v2 TG-corrected",
                           ms_score_v3 = "v3 TG-corr + fixed bounds"))
 
-p_dens <- ggplot(long3, aes(cmdi, colour = version, fill = version)) +
+p_dens <- ggplot(long3, aes(CMSI, colour = version, fill = version)) +
   geom_density(alpha = 0.22) +
   geom_vline(xintercept = CUT["v1"], linetype = 3, colour = "firebrick") +
   geom_vline(xintercept = CUT["v3"], linetype = 2, colour = "darkgreen") +
-  labs(x = "CMDI", y = "Density", colour = NULL, fill = NULL) +
+  labs(x = "CMSI", y = "Density", colour = NULL, fill = NULL) +
   theme(legend.position = "bottom")
 
 p_hist <- ggplot(cmp, aes(ms_score_v3)) +
   geom_histogram(bins = 30, fill = scales::alpha("grey35", 0.4)) +
   geom_vline(xintercept = CUT["v3"], linetype = 2, colour = "darkgreen") +
-  labs(x = "CMDI (v3)", y = "Count")
+  labs(x = "CMSI (v3)", y = "Count")
 
 p_dens / p_hist + plot_annotation(tag_levels = "A")
 ```
@@ -585,13 +603,13 @@ theme_set(ggstatsplot::theme_ggstatsplot())
 p_v1v2 <- ggplot(cmp, aes(ms_score_v1, ms_score_v2)) +
   geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey50") +
   geom_point(alpha = 0.65, size = 1.7, colour = "grey30") +
-  labs(x = "CMDI v1 (published)", y = "CMDI v2 (corrected TG)",
+  labs(x = "CMSI v1 (published)", y = "CMSI v2 (corrected TG)",
        subtitle = "Data correction only")
 
 p_v2v3 <- ggplot(cmp, aes(ms_score_v2, ms_score_v3)) +
   geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey50") +
   geom_point(alpha = 0.65, size = 1.7, colour = "steelblue") +
-  labs(x = "CMDI v2 (data-driven bounds)", y = "CMDI v3 (fixed bounds)",
+  labs(x = "CMSI v2 (data-driven bounds)", y = "CMSI v3 (fixed bounds)",
        subtitle = "Parameterisation only")
 
 p_v1v3 <- cmp |>
@@ -601,7 +619,7 @@ p_v1v3 <- cmp |>
   geom_point(aes(colour = changed), alpha = 0.75, size = 1.8) +
   scale_colour_manual(values = c(`FALSE` = "grey55", `TRUE` = "firebrick"),
                       name = "Changes stratum") +
-  labs(x = "CMDI v1 (published)", y = "CMDI v3 (adopted)",
+  labs(x = "CMSI v1 (published)", y = "CMSI v3 (adopted)",
        subtitle = "Total change") +
   theme(legend.position = "bottom")
 
@@ -672,7 +690,7 @@ insulin resistance would predict some association along the same axis.
 Two implications can be noted. First, it explains why the index is sensitive to how
 the components are weighted: with near-orthogonal components there is little
 shared variance to stabilise the aggregate. Second, it is worth noting that the
-CMDI is a multi-response desirability aggregation rather than a latent-variable
+CMSI is a multi-response desirability aggregation rather than a latent-variable
 measurement model. The Derringer–Suich framework makes no assumption that the
 components load on a common factor; it aggregates desirability, which is a
 statement about what is clinically preferable rather than a claim about
@@ -714,7 +732,8 @@ anchor fraction toward 1 and inflates the scale parameter sharply, so the
 widening adopted for portability necessarily increased HDL's influence.
 
 This is reported as a property of the construction rather than corrected, for
-reasons set out in the next section.
+reasons set out in the next section. The shares above are for v3; those for v4
+are computed in the [v4 section](#sec-v4).
 
 # Alternatives considered
 
@@ -729,6 +748,12 @@ adopted construction.
 | Targets solved to equalise contributions | 0.911 | Derived from the sample's own variances, and the IDF thresholds map to desirabilities spanning 0.24–0.76 with no clinical meaning |
 | Linear transform (`target` = anchor fraction) | — | Abandons the anchoring entirely; triglycerides then dominate at roughly 47% |
 | Narrow symmetric bounds | 0.982 | 43 observations (14.5%) saturate at the HDL ceiling, reintroducing the zero-collapse problem |
+
+These comparisons were made against v3, the construction adopted at the time.
+v3 itself was later set aside in favour of v4: its single HDL anchor of 45 mg/dL
+departs from the sex-specific IDF criterion and produced a male-sex effect in
+the prediction model that disappeared under the sex-specific anchors. The rank
+correlation between v3 and v4 is reported in the [v4 section](#sec-v4).
 
 Note on two of these:
 
@@ -755,11 +780,219 @@ participants belong at the low-risk end — but their HDL information is lost.
 This is a useful reminder that rank correlation alone does not detect degraded
 measurement.
 
+# Revision: sex-specific HDL anchor (v4) {#sec-v4}
+
+## Why the HDL anchor was changed
+
+v3 scores HDL against one anchor, 45 mg/dL, for everyone. The IDF criterion is
+sex-specific: below 40 mg/dL in men and below 50 mg/dL in women. Men have lower
+HDL than women on average, so a common anchor places more men, and fewer women,
+on the unfavourable side of it than the IDF criterion would. HDL is also the
+component with the largest share of the index's variation, so the effect on the
+index is not small.
+
+The consequence showed up in the prediction model fitted to v3. Male sex was
+associated with a higher index (odds ratio 1.22, 95% CI 1.10 to 1.36), and the
+HDL component carried about three quarters of the covariance between sex and
+the log index. In a sensitivity refit of the same model with the index rebuilt
+on sex-specific anchors, the sex term was no longer distinguishable from no
+effect (odds ratio 0.94, 95% CI 0.85 to 1.05), and several predictors that
+differ between the sexes changed rank. The sex effect was therefore a property
+of the anchor choice and not of the participants. Those model results are from
+the analysis scripts and are not reproduced by this document; the tables below
+show the index-level evidence.
+
+Sex is taken from the analysis dataset (`dat3`), in which one participant whose
+sex was recorded inconsistently between visits has been corrected.
+
+## Construction
+
+Only the HDL anchor changes. The bounds (10 to 130 mg/dL), the target of 0.5,
+the floor and the other three components are those of v3. The scale is solved
+with the same `scale_for()` so that a man at 40 mg/dL and a woman at 50 mg/dL
+both receive a desirability of exactly 0.5.
+
+| Sex | Anchor (mg/dL) | Anchor fraction | Scale |
+|---|---:|---:|---:|
+| Men | 40 | 0.750 | 2.409 |
+| Women | 50 | 0.667 | 1.710 |
+| v3, both | 45 | 0.708 | 2.010 |
+
+`d_min()` accepts a single `scale`, so the component is computed under both
+anchors and the value matching each participant's sex is kept.
+
+```{r}
+#| label: build-v4-sexHDL
+
+HDL_ANCHOR_SEX <- c(Male = 40, Female = 50)                     # IDF criteria
+scale_hdl <- function(a) scale_for(a, getb("HDL", "low"), getb("HDL", "high"),
+                                   getb("HDL", "target"), "min")
+
+# dat3: the analysis dataset, with one inconsistent sex record corrected
+sex_tab <- dat3 |> transmute(ID, Timepoint = as.character(Timepoint), gender)
+
+bp_rf_output_reducedIndex_sexHDL <- bp_rf_input |>
+  mutate(ID = as.character(as.numeric(ID))) |>
+  inner_join(sex_tab, by = c("ID", "Timepoint")) |>
+  mutate(
+    d_BMI  = d_max(bmi,  low = getb("BMI","low"),  high = getb("BMI","high"),
+                   scale = getb("BMI","scale"),  use_data = FALSE),
+    d_TRIG = d_max(TRIG, low = getb("TRIG","low"), high = getb("TRIG","high"),
+                   scale = getb("TRIG","scale"), use_data = FALSE),
+    ## d_min takes one scale, so compute both anchors and pick by sex
+    d_HDL  = if_else(
+      gender == "Male",
+      d_min(HDL, low = getb("HDL","low"), high = getb("HDL","high"),
+            scale = scale_hdl(HDL_ANCHOR_SEX[["Male"]]),   use_data = FALSE),
+      d_min(HDL, low = getb("HDL","low"), high = getb("HDL","high"),
+            scale = scale_hdl(HDL_ANCHOR_SEX[["Female"]]), use_data = FALSE)),
+    d_GLU  = d_max(GLU,  low = getb("GLU","low"),  high = getb("GLU","high"),
+                   scale = getb("GLU","scale"),  use_data = FALSE)
+  ) |>
+  mutate(n_zero_raw = rowSums(across(starts_with("d_"), ~ .x <= 0), na.rm = TRUE)) |>
+  mutate(across(starts_with("d_"), ~ pmax(.x, EPS))) |>
+  mutate(ms_score = round(100 * d_overall(across(starts_with("d_"))), digits = 4))
+
+## checks
+stopifnot(!anyNA(bp_rf_output_reducedIndex_sexHDL$gender))
+## men's HDL = 40 and women's HDL = 50 must each give d_HDL = 0.5
+bp_rf_output_reducedIndex_sexHDL |> filter(HDL > 39, HDL < 41, gender == "Male")
+bp_rf_output_reducedIndex_sexHDL |> filter(HDL == 50, gender == "Female")
+c(scale_hdl(40), scale_hdl(50))   # 2.409, 1.710
+```
+
+v4 is built on the observations that enter the prediction model (those matched
+to the analysis dataset), whereas v1 to v3 were built on all scored
+observations. The comparisons below are therefore restricted to the
+observations present in both v3 and v4.
+
+The saturation audit is unaffected, because no bound changed. The floor again
+does no work: the HDL desirability reaches zero only at the upper bound of 130
+mg/dL under either anchor.
+
+## HDL by sex against the two anchors
+
+```{r}
+#| label: v4-assemble
+#| eval: true
+
+idf_cut <- c(Male = 40, Female = 50)
+
+cmp4 <- key_int(bp_rf_output_reducedIndex_sexHDL) |>
+  select(ID, Timepoint, gender, HDL, d_HDL_v4 = d_HDL, ms_score_v4 = ms_score) |>
+  inner_join(
+    key_int(bp_rf_output_reducedIndex_fixed) |>
+      select(ID, Timepoint, d_HDL_v3 = d_HDL, ms_score_v3 = ms_score),
+    by = c("ID", "Timepoint"))
+
+cmp4 |>
+  group_by(Sex = gender) |>
+  summarise(
+    n                   = n(),
+    `Median HDL`        = median(HDL),
+    `% below 40`        = 100 * mean(HDL < 40),
+    `% below 45`        = 100 * mean(HDL < 45),
+    `% below 50`        = 100 * mean(HDL < 50),
+    `% below IDF cut`   = 100 * mean(HDL < idf_cut[gender]),
+    .groups = "drop") |>
+  kable(digits = 1, caption = "HDL by sex. The v3 anchor is 45 mg/dL; the IDF cut is 40 (men) or 50 (women).")
+```
+
+The column for 45 mg/dL is what v3 treated as the threshold, and the last
+column is what the IDF criterion and v4 treat as the threshold. The two columns
+order the sexes in opposite directions: the common anchor marks a larger share
+of men than women as having low HDL, and the sex-specific criterion does the
+reverse.
+
+```{r}
+#| label: v4-by-sex
+#| eval: true
+
+cmp4 |>
+  group_by(Sex = gender) |>
+  summarise(
+    `d_HDL v3`  = median(d_HDL_v3),   `d_HDL v4`  = median(d_HDL_v4),
+    `CMSI v3`   = median(ms_score_v3), `CMSI v4`  = median(ms_score_v4),
+    .groups = "drop") |>
+  kable(digits = 3, caption = "Median HDL component and index by sex under v3 and v4")
+```
+
+Under v3 the median index is higher in men than in women. Under v4 the gap in
+the HDL component closes or reverses, and the gap in the index narrows with it.
+
+## Rank stability and stratum changes, v3 to v4
+
+```{r}
+#| label: v4-rank-stability
+#| eval: true
+
+pair_stats(cmp4$ms_score_v3, cmp4$ms_score_v4, "v3 -> v4  (HDL anchor)") |>
+  kable(digits = 4)
+
+cmp4 <- cmp4 |>
+  mutate(str_v3 = ifelse(ms_score_v3 >= median(ms_score_v3), "high", "low"),
+         str_v4 = ifelse(ms_score_v4 >= median(ms_score_v4), "high", "low"))
+
+stratum_tab(cmp4$str_v3, cmp4$str_v4, "v3 -> v4") |> kable(digits = 1)
+table(from = cmp4$str_v3, to = cmp4$str_v4, sex = cmp4$gender)
+```
+
+The ordering of participants is largely preserved, so v4 is a correction to v3
+and not a different index. The participants who change stratum are those whose
+HDL lies between the two anchors: men move toward the lower-risk half and women
+toward the higher-risk half, as the three-way table shows.
+
+```{r}
+#| label: fig-v3v4
+#| fig-cap: "Index under the common HDL anchor (v3) and the sex-specific anchors (v4), by sex."
+#| fig-width: 6
+#| fig-height: 5
+#| eval: true
+
+theme_set(ggstatsplot::theme_ggstatsplot())
+
+ggplot(cmp4, aes(ms_score_v3, ms_score_v4, colour = gender)) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey50") +
+  geom_point(alpha = 0.7, size = 1.8) +
+  scale_colour_manual(values = c(Female = "#AA4499", Male = "#117733"), name = NULL) +
+  labs(x = "CMSI v3 (HDL anchor 45 mg/dL)", y = "CMSI v4 (HDL anchor 40 / 50 mg/dL)") +
+  theme(legend.position = "bottom")
+```
+
+Men lie below the line of identity and women above it, by an amount that
+depends on their HDL.
+
+## Component influence under v4
+
+```{r}
+#| label: v4-influence
+#| eval: true
+
+infl <- function(d, tag)
+  d |>
+    select(starts_with("d_")) |>
+    summarise(across(everything(), ~ sd(log(pmax(.x, 1e-6))))) |>
+    pivot_longer(everything(), names_to = "component", values_to = "log_sd") |>
+    transmute(component, "{tag}" := 100 * log_sd / sum(log_sd))
+
+keys4 <- cmp4 |> select(ID, Timepoint)
+infl(key_int(bp_rf_output_reducedIndex_fixed) |> semi_join(keys4, by = c("ID", "Timepoint")),
+     "v3 share (%)") |>
+  left_join(infl(bp_rf_output_reducedIndex_sexHDL, "v4 share (%)"), by = "component") |>
+  kable(digits = 1, caption = "Share of composite variation by component, same observations")
+```
+
+The shares remain uneven under v4 and HDL remains the largest. The reasoning in
+[Relative influence of each component](#relative-influence-of-each-component)
+still applies: the unevenness follows from where each anchor falls within its
+bounds, and it is disclosed and not adjusted.
+
 # Summary and remaining checks
 
-The adopted construction uses corrected triglycerides, fixed clinical bounds, a
-uniform anchor of 0.5, and a small floor applied before aggregation. On the
-evidence assembled here:
+The adopted construction (v4) uses corrected triglycerides, fixed clinical
+bounds, a uniform anchor of 0.5 placed at the IDF thresholds, with the HDL
+threshold sex-specific (40 mg/dL for men, 50 mg/dL for women), and a small floor
+applied before aggregation. On the evidence assembled here:
 
 - No component can reach zero, so the geometric-mean collapse that produced
   implausible scores under data-driven bounds cannot occur.
@@ -774,6 +1007,9 @@ evidence assembled here:
 - Component contributions are uneven and this is disclosed rather than adjusted,
   since every attempt to balance them cost more in interpretability or
   portability than it gained.
+- The HDL component follows the sex-specific IDF criterion. The common anchor
+  of v3 produced a male-sex effect in the prediction model that is absent under
+  v4, while participant ordering changed little between the two.
 
 A check before refitting:
 

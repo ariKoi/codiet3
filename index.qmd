@@ -11,7 +11,7 @@ editor_options:
 This site documents the analytical work behind a study of metabolic syndrome in
 a population-based cohort. The work has two connected parts.
 
-The first is a **Composite Metabolic Desirability Index (CMDI)**: a continuous
+The first is a **Composite Metabolic Syndrome Index (CMSI)**: a continuous
 measure of metabolic risk built from body mass index, triglycerides, HDL
 cholesterol and fasting glucose using multi-response optimisation and desirability
 functions. The motivation is that the conventional International Diabetes
@@ -29,11 +29,11 @@ metabolomics, urinary metabolites and untargeted lipidomics.
 
 ## Index reconstruction
 
-[Reconstructing the CMDI after a triglyceride data correction](cmdi_tg_correction_diagnostic.qmd)
+[Reconstructing the CMSI after a triglyceride data correction](cmdi_tg_correction_diagnostic.qmd)
 
 A data-quality problem was identified in the triglyceride measurements after the
 initial analysis was complete. Because triglycerides are one of the four
-components of the CMDI, the correction propagates into the model outcome rather
+components of the CMSI, the correction propagates into the model outcome rather
 than into a single predictor.
 
 This section documents the diagnostics used to decide how the index should be

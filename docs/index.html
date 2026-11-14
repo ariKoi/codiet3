@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-09-10">
+<meta name="dcterms.date" content="2026-11-14">
 
 <title>Metabolite Biomarkers and Clinical Prediction for Metabolic Syndrome – Codiet Project</title>
 <style>
@@ -178,7 +178,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">September 10, 2026</p>
+      <p class="date">November 14, 2026</p>
     </div>
   </div>
   
@@ -193,15 +193,15 @@ ul.task-list li input[type="checkbox"] {
 <section id="overview" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Overview</h1>
 <p>This site documents the analytical work behind a study of metabolic syndrome in a population-based cohort. The work has two connected parts.</p>
-<p>The first is a <strong>Composite Metabolic Desirability Index (CMDI)</strong>: a continuous measure of metabolic risk built from body mass index, triglycerides, HDL cholesterol and fasting glucose using multi-response optimisation and desirability functions. The motivation is that the conventional International Diabetes Federation definition reduces a graded biological phenomenon to a yes/no classification, which discards information at the thresholds and treats all qualifying criteria as interchangeable.</p>
+<p>The first is a <strong>Composite Metabolic Syndrome Index (CMSI)</strong>: a continuous measure of metabolic risk built from body mass index, triglycerides, HDL cholesterol and fasting glucose using multi-response optimisation and desirability functions. The motivation is that the conventional International Diabetes Federation definition reduces a graded biological phenomenon to a yes/no classification, which discards information at the thresholds and treats all qualifying criteria as interchangeable.</p>
 <p>The second is a <strong>clinical prediction model</strong> for that index, fitted with a bespoke priority-ordered variable selection procedure (<code>bootPriorProc</code>) across a set of data domains spanning demographics, dietary indices, physical activity, medication, device-based body composition, clinical biochemistry, targeted metabolomics, urinary metabolites and untargeted lipidomics.</p>
 </section>
 <section id="sections" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Sections</h1>
 <section id="index-reconstruction" class="level2">
 <h2 class="anchored" data-anchor-id="index-reconstruction">Index reconstruction</h2>
-<p><a href="./cmdi_tg_correction_diagnostic.html">Reconstructing the CMDI after a triglyceride data correction</a></p>
-<p>A data-quality problem was identified in the triglyceride measurements after the initial analysis was complete. Because triglycerides are one of the four components of the CMDI, the correction propagates into the model outcome rather than into a single predictor.</p>
+<p><a href="./cmdi_tg_correction_diagnostic.html">Reconstructing the CMSI after a triglyceride data correction</a></p>
+<p>A data-quality problem was identified in the triglyceride measurements after the initial analysis was complete. Because triglycerides are one of the four components of the CMSI, the correction propagates into the model outcome rather than into a single predictor.</p>
 <p>This section documents the diagnostics used to decide how the index should be constructed before committing to a refit. It compares the original index, the index with corrected triglycerides, and a version with fixed clinical bounds; examines the consequences of deriving desirability bounds from the observed data range; and records the alternative parameterisations that were tested and set aside.</p>
 </section>
 </section>

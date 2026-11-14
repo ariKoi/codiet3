@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-09-10">
+<meta name="dcterms.date" content="2026-11-14">
 
 <title>Reconstructing the Composite Metabolic Desirability Index after a triglyceride data correction – Codiet Project</title>
 <style>
@@ -211,7 +211,15 @@ window.Quarto = {
   <li><a href="#relative-influence-of-each-component" id="toc-relative-influence-of-each-component" class="nav-link" data-scroll-target="#relative-influence-of-each-component">Relative influence of each component</a></li>
   </ul></li>
   <li><a href="#alternatives-considered" id="toc-alternatives-considered" class="nav-link" data-scroll-target="#alternatives-considered"><span class="header-section-number">11</span> Alternatives considered</a></li>
-  <li><a href="#summary-and-remaining-checks" id="toc-summary-and-remaining-checks" class="nav-link" data-scroll-target="#summary-and-remaining-checks"><span class="header-section-number">12</span> Summary and remaining checks</a></li>
+  <li><a href="#sec-v4" id="toc-sec-v4" class="nav-link" data-scroll-target="#sec-v4"><span class="header-section-number">12</span> Revision: sex-specific HDL anchor (v4)</a>
+  <ul class="collapse">
+  <li><a href="#why-the-hdl-anchor-was-changed" id="toc-why-the-hdl-anchor-was-changed" class="nav-link" data-scroll-target="#why-the-hdl-anchor-was-changed">Why the HDL anchor was changed</a></li>
+  <li><a href="#construction" id="toc-construction" class="nav-link" data-scroll-target="#construction">Construction</a></li>
+  <li><a href="#hdl-by-sex-against-the-two-anchors" id="toc-hdl-by-sex-against-the-two-anchors" class="nav-link" data-scroll-target="#hdl-by-sex-against-the-two-anchors">HDL by sex against the two anchors</a></li>
+  <li><a href="#rank-stability-and-stratum-changes-v3-to-v4" id="toc-rank-stability-and-stratum-changes-v3-to-v4" class="nav-link" data-scroll-target="#rank-stability-and-stratum-changes-v3-to-v4">Rank stability and stratum changes, v3 to v4</a></li>
+  <li><a href="#component-influence-under-v4" id="toc-component-influence-under-v4" class="nav-link" data-scroll-target="#component-influence-under-v4">Component influence under v4</a></li>
+  </ul></li>
+  <li><a href="#summary-and-remaining-checks" id="toc-summary-and-remaining-checks" class="nav-link" data-scroll-target="#summary-and-remaining-checks"><span class="header-section-number">13</span> Summary and remaining checks</a></li>
   </ul>
 </nav>
     </div>
@@ -232,7 +240,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">September 10, 2026</p>
+      <p class="date">November 14, 2026</p>
     </div>
   </div>
   
@@ -246,7 +254,7 @@ window.Quarto = {
 
 <section id="purpose-and-scope" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Purpose and scope</h1>
-<p>Triglyceride values were found to be inaccurate for a substantial share of observations in the biochemical panel. Because triglycerides are one of the four components from which the Composite Metabolic Desirability Index (CMDI) is built, the correction propagates into the outcome of the clinical prediction model rather than into a single predictor.</p>
+<p>Triglyceride values were found to be inaccurate for a substantial share of observations in the biochemical panel. Because triglycerides are one of the four components from which the Composite Metabolic Desirability Index (CMSI) is built, the correction propagates into the outcome of the clinical prediction model rather than into a single predictor.</p>
 <p>The prediction model is fitted with <code>bootPriorProc</code>, which takes approximately 6.2 hours to run. Repeating that run under several candidate constructions would be costly, so the purpose of this document is to settle the index construction first, using diagnostics that are less time consuming.</p>
 <p>Three constructions are compared:</p>
 <table class="caption-top table">
@@ -275,8 +283,9 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<p>A fourth construction, <strong>v4</strong>, was added in November 2026. It is v3 with the HDL component anchored at the sex-specific IDF criteria (40 mg/dL for men, 50 mg/dL for women) instead of a single 45 mg/dL. It is described in its own section, <a href="#sec-v4">Revision: sex-specific HDL anchor (v4)</a>, and is the construction now adopted. The sections before it document v1 to v3 as they were assessed at the time and are left unchanged apart from cross-references.</p>
 <p>The three pairwise comparisons separate the two sources of change: v1 → v2 isolates the data correction, v2 → v3 isolates the parameterisation, and v1 → v3 gives the total that downstream reporting would have to absorb.</p>
-<p>The prediction model is an ordinal regression one, which is rank-based and invariant to monotone transformations of the outcome. Changes in the <em>scale</em> or <em>spread</em> of the CMDI therefore have no effect on the fitted model; only changes in the <em>ordering</em> of participants do. Rank correlation is used throughout as the primary measure of impact for this reason.</p>
+<p>The prediction model is an ordinal regression one, which is rank-based and invariant to monotone transformations of the outcome. Changes in the <em>scale</em> or <em>spread</em> of the CMSI therefore have no effect on the fitted model; only changes in the <em>ordering</em> of participants do. Rank correlation is used throughout as the primary measure of impact for this reason.</p>
 </section>
 <section id="data-preparation-and-the-three-index-constructions" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Data preparation and the three index constructions</h1>
@@ -398,6 +407,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
+<p>The HDL row applies to v3. In v4 the HDL bounds and target are the same, but the anchor is 40 mg/dL for men and 50 mg/dL for women, which gives scales of 2.409 and 1.710 (see <a href="#sec-v4">v4</a>).</p>
 <p>A small floor is applied to each component before aggregation. Under a geometric mean a single component at zero forces the whole index to zero, so the floor prevents one extreme value from erasing the information in the other three. With the bounds above no observation reaches the floor, so it acts as insurance rather than doing real work.</p>
 </section>
 </section>
@@ -407,7 +417,7 @@ window.Quarto = {
 <section id="scores-that-depend-on-other-participants" class="level2">
 <h2 class="anchored" data-anchor-id="scores-that-depend-on-other-participants">Scores that depend on other participants</h2>
 <p>With <code>use_data = TRUE</code> the desirability bounds are taken from the observed range, so the participant holding the sample minimum receives a desirability of exactly zero on that component. Because the index is a geometric mean, that zero propagates to the whole index.</p>
-<p>The clearest example is ID 132 at timepoint 3. Their triglyceride value is 35 mg/dL in both the original and corrected datasets, it did not change. Their CMDI nonetheless fell from 43.5 to 0, because the sample minimum moved from 15.47 up to 35, making them the new floor-holder.</p>
+<p>The clearest example is ID 132 at timepoint 3. Their triglyceride value is 35 mg/dL in both the original and corrected datasets, it did not change. Their CMSI nonetheless fell from 43.5 to 0, because the sample minimum moved from 15.47 up to 35, making them the new floor-holder.</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -415,8 +425,8 @@ window.Quarto = {
 <th>Timepoint</th>
 <th style="text-align: right;">TRIG (v1)</th>
 <th style="text-align: right;">TRIG (v2)</th>
-<th style="text-align: right;">CMDI v1</th>
-<th style="text-align: right;">CMDI v2</th>
+<th style="text-align: right;">CMSI v1</th>
+<th style="text-align: right;">CMSI v2</th>
 </tr>
 </thead>
 <tbody>
@@ -442,7 +452,7 @@ window.Quarto = {
 </section>
 <section id="a-clinically-implausible-score" class="level2">
 <h2 class="anchored" data-anchor-id="a-clinically-implausible-score">A clinically implausible score</h2>
-<p>ID 132 at timepoint 3 has BMI 31.1, HDL 50, glucose 96 and triglycerides 35. A CMDI of zero places this participant at the most metabolically desirable end of the scale, which is not a reasonable description of someone in the obese BMI range. The zero is an artefact of the floor mechanism rather than a summary of their metabolic state.</p>
+<p>ID 132 at timepoint 3 has BMI 31.1, HDL 50, glucose 96 and triglycerides 35. A CMSI of zero places this participant at the most metabolically desirable end of the scale, which is not a reasonable description of someone in the obese BMI range. The zero is an artefact of the floor mechanism rather than a summary of their metabolic state.</p>
 </section>
 <section id="selecting-the-bounds" class="level2">
 <h2 class="anchored" data-anchor-id="selecting-the-bounds">Selecting the bounds</h2>
@@ -498,16 +508,16 @@ window.Quarto = {
 <section id="the-anchor-value" class="level1" data-number="4">
 <h1 data-number="4"><span class="header-section-number">4</span> The anchor value</h1>
 <p>Each component’s <code>target</code> states the desirability assigned to a participant sitting exactly at the IDF threshold. The original specification used 0.5 where the IDF states a criterion with a strict inequality and 0.6 where it uses a non-strict inequality, on the reasoning that a participant at the threshold has already met the criterion in the latter case.</p>
-<p>The direction of that adjustment follows from the definition, but the magnitude does not. The distinction between <code>&gt;150</code> and <code>≥150</code> concerns a single point on a continuous scale, and encoding it as a 0.1 shift in desirability, which propagates to a 36% change in the scale parameter, gives it more weight than it can carry. Two of the four anchors are also not clean IDF thresholds: the HDL anchor of 45 mg/dL is a sex-neutral compromise between the 40 mg/dL and 50 mg/dL criteria, and BMI &gt; 30 is the IDF’s surrogate provision for when waist circumference is unavailable rather than the primary criterion.</p>
+<p>The direction of that adjustment follows from the definition, but the magnitude does not. The distinction between <code>&gt;150</code> and <code>≥150</code> concerns a single point on a continuous scale, and encoding it as a 0.1 shift in desirability, which propagates to a 36% change in the scale parameter, gives it more weight than it can carry. Two of the four anchors are also not clean IDF thresholds: the HDL anchor of 45 mg/dL is a sex-neutral compromise between the 40 mg/dL and 50 mg/dL criteria, and BMI &gt; 30 is the IDF’s surrogate provision for when waist circumference is unavailable rather than the primary criterion. The HDL compromise was later found to create a sex effect in the prediction model and was replaced by the sex-specific criteria in <a href="#sec-v4">v4</a>.</p>
 <p>A single anchor is used for all four components instead. The justification is that the IDF assigns equal status to each criterion (each contributes one qualifying condition, none counts for more than another) so mapping all four thresholds to the same desirability preserves that equivalence.</p>
 <section id="the-specific-value-does-not-matter" class="level2">
 <h2 class="anchored" data-anchor-id="the-specific-value-does-not-matter">The specific value does not matter</h2>
 <p>With a uniform target <span class="math inline">\(c\)</span> across components, the scale for component <span class="math inline">\(i\)</span> is <span class="math inline">\(s_i = \log c / \log f_{a,i}\)</span> where <span class="math inline">\(f_{a,i}\)</span> is the anchor’s fractional position within the bounds. Then</p>
 <p><span class="math display">\[\log d_i = s_i \log f_i = \log c \cdot \frac{\log f_i}{\log f_{a,i}}\]</span></p>
 <p>and the log of the aggregated index is</p>
-<p><span class="math display">\[\log \text{CMDI} = \frac{1}{4}\sum_i \log d_i = \log c \cdot K, \qquad
+<p><span class="math display">\[\log \text{CMSI} = \frac{1}{4}\sum_i \log d_i = \log c \cdot K, \qquad
 K = \frac{1}{4}\sum_i \frac{\log f_i}{\log f_{a,i}}\]</span></p>
-<p><span class="math inline">\(K\)</span> does not involve <span class="math inline">\(c\)</span>, so <span class="math inline">\(\text{CMDI} = c^{K}\)</span> is a strictly monotone function of the same underlying quantity for any <span class="math inline">\(c \in (0,1)\)</span>. Participant ordering is therefore identical for every uniform anchor, and because all component influences scale by <span class="math inline">\(|\log c|\)</span> together, the relative weighting is unchanged as well.</p>
+<p><span class="math inline">\(K\)</span> does not involve <span class="math inline">\(c\)</span>, so <span class="math inline">\(\text{CMSI} = c^{K}\)</span> is a strictly monotone function of the same underlying quantity for any <span class="math inline">\(c \in (0,1)\)</span>. Participant ordering is therefore identical for every uniform anchor, and because all component influences scale by <span class="math inline">\(|\log c|\)</span> together, the relative weighting is unchanged as well.</p>
 <div class="cell">
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -575,6 +585,7 @@ K = \frac{1}{4}\sum_i \frac{\log f_i}{\log f_{a,i}}\]</span></p>
 </div>
 </div>
 <p>The rank correlation against the reference is exactly 1 for every value tested, confirming that the choice is a labelling decision. A value of 0.5 is used as the midpoint of the scale, and the <code>Methods</code> section of the paper can state plainly that the specific value is inconsequential.</p>
+<p>The argument carries over to v4 unchanged. There the anchor fraction <span class="math inline">\(f_{a,i}\)</span> of the HDL component depends on the participant’s sex, but it still does not involve <span class="math inline">\(c\)</span>, so <span class="math inline">\(K\)</span> remains free of <span class="math inline">\(c\)</span> and the ordering is the same for every uniform target.</p>
 </section>
 </section>
 <section id="assembling-the-comparison" class="level1" data-number="5">
@@ -709,7 +720,7 @@ K = \frac{1}{4}\sum_i \frac{\log f_i}{\log f_{a,i}}\]</span></p>
 <img src="cmdi_tg_correction_diagnostic_files/figure-html/fig-distributions-1.png" class="img-fluid figure-img" width="576">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-distributions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: CMDI distributions under the three constructions, with the published cut-point and the re-derived cut-point marked.
+Figure&nbsp;1: CMSI distributions under the three constructions, with the published cut-point and the re-derived cut-point marked.
 </figcaption>
 </figure>
 </div>
@@ -1070,7 +1081,7 @@ Figure&nbsp;2: Participant-level comparison of the three constructions.
 </div>
 </div>
 <p>The components are only weakly associated. The strongest relationship, between triglycerides and HDL, is consistent with atherogenic dyslipidaemia. Glucose is close to independent of both lipid components, which is less expected given that insulin resistance would predict some association along the same axis.</p>
-<p>Two implications can be noted. First, it explains why the index is sensitive to how the components are weighted: with near-orthogonal components there is little shared variance to stabilise the aggregate. Second, it is worth noting that the CMDI is a multi-response desirability aggregation rather than a latent-variable measurement model. The Derringer–Suich framework makes no assumption that the components load on a common factor; it aggregates desirability, which is a statement about what is clinically preferable rather than a claim about dimensionality. This distinguishes the approach from factor-analytic severity scores, which do assume a single underlying factor.</p>
+<p>Two implications can be noted. First, it explains why the index is sensitive to how the components are weighted: with near-orthogonal components there is little shared variance to stabilise the aggregate. Second, it is worth noting that the CMSI is a multi-response desirability aggregation rather than a latent-variable measurement model. The Derringer–Suich framework makes no assumption that the components load on a common factor; it aggregates desirability, which is a statement about what is clinically preferable rather than a claim about dimensionality. This distinguishes the approach from factor-analytic severity scores, which do assume a single underlying factor.</p>
 </section>
 <section id="relative-influence-of-each-component" class="level2">
 <h2 class="anchored" data-anchor-id="relative-influence-of-each-component">Relative influence of each component</h2>
@@ -1102,7 +1113,7 @@ Figure&nbsp;2: Participant-level comparison of the three constructions.
 </tbody>
 </table>
 <p>The contributions are uneven, with HDL carrying close to half the variation and glucose under a tenth. This is a consequence of where each anchor falls within its bounds rather than a deliberate weighting: HDL is the only component whose anchor sits in the upper part of its range, which produces a convex transform that expands differences, while the other three have concave transforms that compress them. For a <code>d_min</code> component, widening the upper bound pushes the anchor fraction toward 1 and inflates the scale parameter sharply, so the widening adopted for portability necessarily increased HDL’s influence.</p>
-<p>This is reported as a property of the construction rather than corrected, for reasons set out in the next section.</p>
+<p>This is reported as a property of the construction rather than corrected, for reasons set out in the next section. The shares above are for v3; those for v4 are computed in the <a href="#sec-v4">v4 section</a>.</p>
 </section>
 </section>
 <section id="alternatives-considered" class="level1" data-number="11">
@@ -1149,19 +1160,277 @@ Figure&nbsp;2: Participant-level comparison of the three constructions.
 </tr>
 </tbody>
 </table>
+<p>These comparisons were made against v3, the construction adopted at the time. v3 itself was later set aside in favour of v4: its single HDL anchor of 45 mg/dL departs from the sex-specific IDF criterion and produced a male-sex effect in the prediction model that disappeared under the sex-specific anchors. The rank correlation between v3 and v4 is reported in the <a href="#sec-v4">v4 section</a>.</p>
 <p>Note on two of these:</p>
 <p><strong>Equalising the component contributions</strong> is achievable by solving for the target that gives each component the required scale. It was rejected on two grounds. The solution depends on the spread of each component in this particular sample, so it reintroduces the sample-dependence that motivated the move away from data-driven bounds, simply relocated from the bounds to the targets. It also empties the target of clinical meaning: a participant at the glucose threshold would be scored as less metabolically undesirable than one at the HDL threshold, by a factor of three, with no rationale. There is also a tension with the argument made in the manuscript’s introduction, which criticises binary definitions for treating criteria as equivalent despite heterogeneous risk implications; equal weighting by construction does the same thing.</p>
 <p><strong>Narrow symmetric bounds</strong> are attractive because bounds symmetric about the anchor give a scale of exactly 1, producing a linear transform with the threshold at the midpoint. The rank correlation with the adopted construction was 0.982, which initially looked acceptable. The saturation audit showed why it was not: 43 observations sat at or above an HDL ceiling of 70 mg/dL, a value that is common rather than extreme. The high rank correlation persisted because the clamping is directionally correct — high HDL is protective and those participants belong at the low-risk end — but their HDL information is lost. This is a useful reminder that rank correlation alone does not detect degraded measurement.</p>
 </section>
-<section id="summary-and-remaining-checks" class="level1" data-number="12">
-<h1 data-number="12"><span class="header-section-number">12</span> Summary and remaining checks</h1>
-<p>The adopted construction uses corrected triglycerides, fixed clinical bounds, a uniform anchor of 0.5, and a small floor applied before aggregation. On the evidence assembled here:</p>
+<section id="sec-v4" class="level1" data-number="12">
+<h1 data-number="12"><span class="header-section-number">12</span> Revision: sex-specific HDL anchor (v4)</h1>
+<section id="why-the-hdl-anchor-was-changed" class="level2">
+<h2 class="anchored" data-anchor-id="why-the-hdl-anchor-was-changed">Why the HDL anchor was changed</h2>
+<p>v3 scores HDL against one anchor, 45 mg/dL, for everyone. The IDF criterion is sex-specific: below 40 mg/dL in men and below 50 mg/dL in women. Men have lower HDL than women on average, so a common anchor places more men, and fewer women, on the unfavourable side of it than the IDF criterion would. HDL is also the component with the largest share of the index’s variation, so the effect on the index is not small.</p>
+<p>The consequence showed up in the prediction model fitted to v3. Male sex was associated with a higher index (odds ratio 1.22, 95% CI 1.10 to 1.36), and the HDL component carried about three quarters of the covariance between sex and the log index. In a sensitivity refit of the same model with the index rebuilt on sex-specific anchors, the sex term was no longer distinguishable from no effect (odds ratio 0.94, 95% CI 0.85 to 1.05), and several predictors that differ between the sexes changed rank. The sex effect was therefore a property of the anchor choice and not of the participants. Those model results are from the analysis scripts and are not reproduced by this document; the tables below show the index-level evidence.</p>
+<p>Sex is taken from the analysis dataset (<code>dat3</code>), in which one participant whose sex was recorded inconsistently between visits has been corrected.</p>
+</section>
+<section id="construction" class="level2">
+<h2 class="anchored" data-anchor-id="construction">Construction</h2>
+<p>Only the HDL anchor changes. The bounds (10 to 130 mg/dL), the target of 0.5, the floor and the other three components are those of v3. The scale is solved with the same <code>scale_for()</code> so that a man at 40 mg/dL and a woman at 50 mg/dL both receive a desirability of exactly 0.5.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Sex</th>
+<th style="text-align: right;">Anchor (mg/dL)</th>
+<th style="text-align: right;">Anchor fraction</th>
+<th style="text-align: right;">Scale</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Men</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">0.750</td>
+<td style="text-align: right;">2.409</td>
+</tr>
+<tr class="even">
+<td>Women</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">0.667</td>
+<td style="text-align: right;">1.710</td>
+</tr>
+<tr class="odd">
+<td>v3, both</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">0.708</td>
+<td style="text-align: right;">2.010</td>
+</tr>
+</tbody>
+</table>
+<p><code>d_min()</code> accepts a single <code>scale</code>, so the component is computed under both anchors and the value matching each participant’s sex is kept.</p>
+<p>v4 is built on the observations that enter the prediction model (those matched to the analysis dataset), whereas v1 to v3 were built on all scored observations. The comparisons below are therefore restricted to the observations present in both v3 and v4.</p>
+<p>The saturation audit is unaffected, because no bound changed. The floor again does no work: the HDL desirability reaches zero only at the upper bound of 130 mg/dL under either anchor.</p>
+</section>
+<section id="hdl-by-sex-against-the-two-anchors" class="level2">
+<h2 class="anchored" data-anchor-id="hdl-by-sex-against-the-two-anchors">HDL by sex against the two anchors</h2>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>HDL by sex. The v3 anchor is 45 mg/dL; the IDF cut is 40 (men) or 50 (women).</caption>
+<colgroup>
+<col style="width: 9%">
+<col style="width: 5%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 22%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Sex</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">Median HDL</th>
+<th style="text-align: right;">% below 40</th>
+<th style="text-align: right;">% below 45</th>
+<th style="text-align: right;">% below 50</th>
+<th style="text-align: right;">% below IDF cut</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Female</td>
+<td style="text-align: right;">183</td>
+<td style="text-align: right;">55</td>
+<td style="text-align: right;">7.7</td>
+<td style="text-align: right;">20.8</td>
+<td style="text-align: right;">30.6</td>
+<td style="text-align: right;">30.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Male</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">22.5</td>
+<td style="text-align: right;">41.6</td>
+<td style="text-align: right;">55.1</td>
+<td style="text-align: right;">22.5</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The column for 45 mg/dL is what v3 treated as the threshold, and the last column is what the IDF criterion and v4 treat as the threshold. The two columns order the sexes in opposite directions: the common anchor marks a larger share of men than women as having low HDL, and the sex-specific criterion does the reverse.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Median HDL component and index by sex under v3 and v4</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Sex</th>
+<th style="text-align: right;">d_HDL v3</th>
+<th style="text-align: right;">d_HDL v4</th>
+<th style="text-align: right;">CMSI v3</th>
+<th style="text-align: right;">CMSI v4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Female</td>
+<td style="text-align: right;">0.389</td>
+<td style="text-align: right;">0.448</td>
+<td style="text-align: right;">44.763</td>
+<td style="text-align: right;">46.252</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Male</td>
+<td style="text-align: right;">0.465</td>
+<td style="text-align: right;">0.400</td>
+<td style="text-align: right;">48.593</td>
+<td style="text-align: right;">46.663</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Under v3 the median index is higher in men than in women. Under v4 the gap in the HDL component closes or reverses, and the gap in the index narrows with it.</p>
+</section>
+<section id="rank-stability-and-stratum-changes-v3-to-v4" class="level2">
+<h2 class="anchored" data-anchor-id="rank-stability-and-stratum-changes-v3-to-v4">Rank stability and stratum changes, v3 to v4</h2>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 10%">
+<col style="width: 9%">
+<col style="width: 9%">
+<col style="width: 22%">
+<col style="width: 22%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">comparison</th>
+<th style="text-align: right;">spearman</th>
+<th style="text-align: right;">kendall</th>
+<th style="text-align: right;">pearson</th>
+<th style="text-align: right;">med_abs_rank_shift</th>
+<th style="text-align: right;">pct_moving_gt10pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">v3 -&gt; v4 (HDL anchor)</td>
+<td style="text-align: right;">0.9592</td>
+<td style="text-align: right;">0.8372</td>
+<td style="text-align: right;">0.9627</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">24.6324</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">comparison</th>
+<th style="text-align: right;">n_changed</th>
+<th style="text-align: right;">pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">v3 -&gt; v4</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">8.1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>NA , , sex = Female
+NA 
+NA       to
+NA from   high low
+NA   high   80   0
+NA   low    11  92
+NA 
+NA , , sex = Male
+NA 
+NA       to
+NA from   high low
+NA   high   45  11
+NA   low     0  33</code></pre>
+</div>
+</div>
+<p>The ordering of participants is largely preserved, so v4 is a correction to v3 and not a different index. The participants who change stratum are those whose HDL lies between the two anchors: men move toward the lower-risk half and women toward the higher-risk half, as the three-way table shows.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-v3v4" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-v3v4-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="cmdi_tg_correction_diagnostic_files/figure-html/fig-v3v4-1.png" class="img-fluid figure-img" width="576">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-v3v4-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Index under the common HDL anchor (v3) and the sex-specific anchors (v4), by sex.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Men lie below the line of identity and women above it, by an amount that depends on their HDL.</p>
+</section>
+<section id="component-influence-under-v4" class="level2">
+<h2 class="anchored" data-anchor-id="component-influence-under-v4">Component influence under v4</h2>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Share of composite variation by component, same observations</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">component</th>
+<th style="text-align: right;">v3 share (%)</th>
+<th style="text-align: right;">v4 share (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">d_BMI</td>
+<td style="text-align: right;">19.1</td>
+<td style="text-align: right;">19.8</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">d_TRIG</td>
+<td style="text-align: right;">26.2</td>
+<td style="text-align: right;">27.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">d_HDL</td>
+<td style="text-align: right;">45.9</td>
+<td style="text-align: right;">43.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">d_GLU</td>
+<td style="text-align: right;">8.8</td>
+<td style="text-align: right;">9.2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The shares remain uneven under v4 and HDL remains the largest. The reasoning in <a href="#relative-influence-of-each-component">Relative influence of each component</a> still applies: the unevenness follows from where each anchor falls within its bounds, and it is disclosed and not adjusted.</p>
+</section>
+</section>
+<section id="summary-and-remaining-checks" class="level1" data-number="13">
+<h1 data-number="13"><span class="header-section-number">13</span> Summary and remaining checks</h1>
+<p>The adopted construction (v4) uses corrected triglycerides, fixed clinical bounds, a uniform anchor of 0.5 placed at the IDF thresholds, with the HDL threshold sex-specific (40 mg/dL for men, 50 mg/dL for women), and a small floor applied before aggregation. On the evidence assembled here:</p>
 <ul>
 <li>No component can reach zero, so the geometric-mean collapse that produced implausible scores under data-driven bounds cannot occur.</li>
 <li>Saturation is limited to one observation at the triglyceride ceiling, in a range where clinical management does not differentiate.</li>
 <li>Participant ordering is well preserved relative to the published index, so the refitted model is expected to resemble the published one in structure, with movement concentrated among predictors near the selection threshold.</li>
 <li>The index no longer depends on which participants happen to be in the sample, which is a prerequisite for the external validation described in the manuscript.</li>
 <li>Component contributions are uneven and this is disclosed rather than adjusted, since every attempt to balance them cost more in interpretability or portability than it gained.</li>
+<li>The HDL component follows the sex-specific IDF criterion. The common anchor of v3 produced a male-sex effect in the prediction model that is absent under v4, while participant ordering changed little between the two.</li>
 </ul>
 <p>A check before refitting:</p>
 <p>The near-zero correlation between glucose and the lipid components is not what insulin-resistance pathophysiology would predict, particularly since the triglyceride–HDL association is present. Given that an error has already been found in this panel, it is worth confirming that fasting status was standardised and recorded, and that glucose was assayed from the same draw as the lipids. Inconsistent fasting would decorrelate glucose while leaving the lipid relationships intact, which matches the observed pattern.</p>

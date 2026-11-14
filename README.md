@@ -10,7 +10,7 @@ clinical prediction model built on it.
 
 Two connected pieces of work are documented here.
 
-The **Composite Metabolic Desirability Index (CMDI)** is a continuous measure of
+The **Composite Metabolic Syndrome Index (CMSI)** is a continuous measure of
 metabolic risk derived from body mass index, triglycerides, HDL cholesterol and
 fasting glucose using multi-response optimisation and Derringer–Suich
 desirability functions. It is intended as an alternative to the binary
