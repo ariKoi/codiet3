@@ -934,13 +934,20 @@ cmp4 <- cmp4 |>
          str_v4 = ifelse(ms_score_v4 >= median(ms_score_v4), "high", "low"))
 
 stratum_tab(cmp4$str_v3, cmp4$str_v4, "v3 -> v4") |> kable(digits = 1)
-table(from = cmp4$str_v3, to = cmp4$str_v4, sex = cmp4$gender)
+
+cmp4 |>
+  mutate(move = factor(paste(str_v3, str_v4),
+                       levels = c("low low", "high high", "high low", "low high"),
+                       labels = c("Stays low", "Stays high", "High to low", "Low to high"))) |>
+  count(Sex = gender, move, .drop = FALSE) |>
+  pivot_wider(names_from = move, values_from = n, values_fill = 0) |>
+  kable(caption = "Stratum under v3 and v4, by sex (number of observations)")
 ```
 
 The ordering of participants is largely preserved, so v4 is a correction to v3
 and not a different index. The participants who change stratum are those whose
 HDL lies between the two anchors: men move toward the lower-risk half and women
-toward the higher-risk half, as the three-way table shows.
+toward the higher-risk half, as the table by sex shows.
 
 ```{r}
 #| label: fig-v3v4

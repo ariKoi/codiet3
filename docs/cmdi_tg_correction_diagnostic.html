@@ -1347,23 +1347,38 @@ Figure&nbsp;2: Participant-level comparison of the three constructions.
 </tbody>
 </table>
 </div>
-<div class="cell-output cell-output-stdout">
-<pre><code>NA , , sex = Female
-NA 
-NA       to
-NA from   high low
-NA   high   80   0
-NA   low    11  92
-NA 
-NA , , sex = Male
-NA 
-NA       to
-NA from   high low
-NA   high   45  11
-NA   low     0  33</code></pre>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Stratum under v3 and v4, by sex (number of observations)</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Sex</th>
+<th style="text-align: right;">Stays low</th>
+<th style="text-align: right;">Stays high</th>
+<th style="text-align: right;">High to low</th>
+<th style="text-align: right;">Low to high</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Female</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">80</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Male</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
-<p>The ordering of participants is largely preserved, so v4 is a correction to v3 and not a different index. The participants who change stratum are those whose HDL lies between the two anchors: men move toward the lower-risk half and women toward the higher-risk half, as the three-way table shows.</p>
+<p>The ordering of participants is largely preserved, so v4 is a correction to v3 and not a different index. The participants who change stratum are those whose HDL lies between the two anchors: men move toward the lower-risk half and women toward the higher-risk half, as the table by sex shows.</p>
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-v3v4" class="quarto-float quarto-figure quarto-figure-center anchored">
