@@ -20,6 +20,8 @@ website:
         contents:
           - text: "Index Reconstruction"
             href: cmdi_tg_correction_diagnostic.qmd
+          - text: "Prediction Model"
+            href: cmsi_prediction_model.qmd
   page-footer:
     border: true
     left: "CODIET · WP2"

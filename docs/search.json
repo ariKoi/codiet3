@@ -216,5 +216,53 @@
       "Sections",
       "Index Reconstruction"
     ]
+  },
+  {
+    "objectID": "cmsi_prediction_model.html",
+    "href": "cmsi_prediction_model.html",
+    "title": "A block-wise prediction model for the Composite Metabolic Syndrome Index",
+    "section": "",
+    "text": "This document reports the final clinical prediction model for the Composite Metabolic Syndrome Index (CMSI) in the CODIET cohort. The index itself (version 4: corrected triglycerides, fixed clinical bounds, IDF anchors with a sex-specific HDL threshold) is constructed and justified in Index Reconstruction.\nThe model has two purposes: to predict the CMSI from routinely collected and omics measurements, and to identify which measurements carry information about it. The second purpose requires care, because some predictors overlap the index’s own components, and a lenient screen admits correlated measurements that add little. The sections on body composition (Section 9), the index without BMI (Section 10), the diet indices (Section 11) and the acylcarnitines (Section 12) examine the main cases.",
+    "crumbs": [
+      "Metabolite Biomarkers & Clinical Prediction For Metabolic Syndrome",
+      "Sections",
+      "Prediction Model"
+    ]
+  },
+  {
+    "objectID": "cmsi_prediction_model.html#cohort-and-outcome",
+    "href": "cmsi_prediction_model.html#cohort-and-outcome",
+    "title": "A block-wise prediction model for the Composite Metabolic Syndrome Index",
+    "section": "Cohort and outcome",
+    "text": "Cohort and outcome\nThe analysis dataset (dat4) holds 271 visits from 144 participants (96 women, 48 men), with up to two visits each (V1 and V3). The outcome is the CMSI: 100 × the geometric mean of four desirability scores for BMI, triglycerides, HDL cholesterol and fasting glucose, each rising with a worse value. The index is treated as an ordinal outcome (rms::orm); for calibration it is dichotomised at its median, 46.37.",
+    "crumbs": [
+      "Metabolite Biomarkers & Clinical Prediction For Metabolic Syndrome",
+      "Sections",
+      "Prediction Model"
+    ]
+  },
+  {
+    "objectID": "cmsi_prediction_model.html#predictor-blocks",
+    "href": "cmsi_prediction_model.html#predictor-blocks",
+    "title": "A block-wise prediction model for the Composite Metabolic Syndrome Index",
+    "section": "Predictor blocks",
+    "text": "Predictor blocks\nCandidate predictors are grouped into blocks, entered in a fixed priority order from the cheapest and most routine to the omics panels.\n\n\n\n\nTable 1: Predictor blocks in screening order, with the number of candidate variables in each.\n\n\n\n\n\n\n\n\n\n\n\n\nOrder\nBlock\nCandidates\nTreatment\n\n\n\n\n0\nBase (age, sex, BP score)\n3\nforced into every model\n\n\n1\nActivity\n4\nscreened; aregImpute for missing values\n\n\n2\nDietary\n2\nscreened; aregImpute for missing values\n\n\n3\nMedication\n3\nscreened; aregImpute for missing values\n\n\n4\nDevice (bioimpedance, HRV)\n50\nscreened; aregImpute for missing values\n\n\n5\nBiochemical\n22\nscreened; aregImpute for missing values\n\n\n6\nAmino acids & sugars\n11\nscreened; log2, QRILC imputation\n\n\n7\nAcylcarnitines\n13\nscreened; log2, QRILC imputation\n\n\n8\nHILIC metabolomics\n50\nscreened; log2, QRILC imputation\n\n\n9\nTyrosine–tryptophan pathway\n28\nscreened; log2, QRILC imputation\n\n\n10\nLipidomics\n397\nscreened; log2, QRILC imputation\n\n\n\n\n\n\n\n\nCandidates that duplicate part of the outcome, or that failed quality control, were removed before screening:\n\n\n\n\n\n\n\nRemoved\nReason\n\n\n\n\nBMI z-score, BMI T-score, obesity degree\ntransforms of BMI, an outcome component\n\n\nTotal cholesterol\ncontains HDL cholesterol, an outcome component\n\n\nLDL cholesterol\nmay be calculated from total cholesterol, HDL and triglycerides\n\n\n132 triglyceride, diacylglycerol and cholesteryl-ester species\ndo not track the clinical lipid assays and are not reproducible between visits (Section 14)",
+    "crumbs": [
+      "Metabolite Biomarkers & Clinical Prediction For Metabolic Syndrome",
+      "Sections",
+      "Prediction Model"
+    ]
+  },
+  {
+    "objectID": "cmsi_prediction_model.html#screening-model-and-validation",
+    "href": "cmsi_prediction_model.html#screening-model-and-validation",
+    "title": "A block-wise prediction model for the Composite Metabolic Syndrome Index",
+    "section": "Screening, model and validation",
+    "text": "Screening, model and validation\n\nBase block. Age, sex and blood-pressure score are forced into every model and never screened.\nPer-block preprocessing. Variables with more than 10 % missing values or no variation are dropped. Omics variables, and skewed non-omics variables, are log2-transformed (decided once on the full data). Blocks with more variables than half the sample size are first reduced to cluster representatives (complete linkage on 1 − ρ²). Redundant variables are then removed with Hmisc::redun (R² ≥ 0.75), which does not use the outcome. Missing values are imputed with QRILC for omics blocks and aregImpute otherwise.\nSequential screening. Blocks are screened in the order of Table 1. Each candidate is tested one at a time, adjusted for the base block and the survivors of all earlier blocks (cluster-robust Wald test, participants as clusters; omics candidates on observed values only). Benjamini–Hochberg FDR is applied within each block, with q &lt; 0.2 to survive. A later block must therefore add to the earlier ones.\nFinal model. Base terms plus all survivors, continuous terms as restricted cubic splines with three knots, fitted as a penalised proportional-odds model (penalty 65 on simple terms and 130 on nonlinear terms, chosen so that the bootstrap-corrected calibration slope equals 1), with cluster-robust variance.\nValidation. Efron–Gong optimism bootstrap with B = 400 resamples of participants. Every step above, from preprocessing to the final fit, is repeated in each replicate, so the optimism estimates include variable selection. Block increments are the corrected Spearman ρ of the cumulative model after each block. Selection stability is the percentage of replicates in which a variable is selected.",
+    "crumbs": [
+      "Metabolite Biomarkers & Clinical Prediction For Metabolic Syndrome",
+      "Sections",
+      "Prediction Model"
+    ]
   }
 ]

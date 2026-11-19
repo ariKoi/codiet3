@@ -8,7 +8,9 @@
 dat_triglycerides_change/
 data/
 dat/
-results_figures/
+results_figures_v6/
+results_figures_v7/
+results_figures_v8/
 
 *.xlsx
 *.xls
@@ -96,6 +98,7 @@ desktop.ini
 # =============================================================================
 /cmdi_tg_*.png
 /*.pdf
+/*.png
 
 # LibreOffice & MS Office lock files
 .~lock.*#
