@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-19">
+<meta name="dcterms.date" content="2026-12-03">
 
 <title>A block-wise prediction model for the Composite Metabolic Syndrome Index – Codiet Project</title>
 <style>
@@ -163,6 +163,7 @@ ul.task-list li input[type="checkbox"] {
   <ul class="collapse">
   <li><a href="#cohort-and-outcome" id="toc-cohort-and-outcome" class="nav-link" data-scroll-target="#cohort-and-outcome">Cohort and outcome</a></li>
   <li><a href="#predictor-blocks" id="toc-predictor-blocks" class="nav-link" data-scroll-target="#predictor-blocks">Predictor blocks</a></li>
+  <li><a href="#diet-indices" id="toc-diet-indices" class="nav-link" data-scroll-target="#diet-indices">Diet indices</a></li>
   <li><a href="#screening-model-and-validation" id="toc-screening-model-and-validation" class="nav-link" data-scroll-target="#screening-model-and-validation">Screening, model and validation</a></li>
   </ul></li>
   <li><a href="#sec-perf" id="toc-sec-perf" class="nav-link" data-scroll-target="#sec-perf"><span class="header-section-number">3</span> Model performance</a></li>
@@ -174,10 +175,12 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#sec-bmi" id="toc-sec-bmi" class="nav-link" data-scroll-target="#sec-bmi"><span class="header-section-number">9</span> Body composition and the BMI component</a></li>
   <li><a href="#sec-nobmi" id="toc-sec-nobmi" class="nav-link" data-scroll-target="#sec-nobmi"><span class="header-section-number">10</span> Sensitivity: the index without BMI</a></li>
   <li><a href="#sec-diet" id="toc-sec-diet" class="nav-link" data-scroll-target="#sec-diet"><span class="header-section-number">11</span> The diet indices</a></li>
-  <li><a href="#sec-acyl" id="toc-sec-acyl" class="nav-link" data-scroll-target="#sec-acyl"><span class="header-section-number">12</span> Acylcarnitines</a></li>
-  <li><a href="#sec-icc" id="toc-sec-icc" class="nav-link" data-scroll-target="#sec-icc"><span class="header-section-number">13</span> Visit-to-visit reproducibility</a></li>
-  <li><a href="#sec-lipqc" id="toc-sec-lipqc" class="nav-link" data-scroll-target="#sec-lipqc"><span class="header-section-number">14</span> Lipidomics data quality</a></li>
-  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">15</span> Summary</a></li>
+  <li><a href="#sec-centre" id="toc-sec-centre" class="nav-link" data-scroll-target="#sec-centre"><span class="header-section-number">12</span> Centre and age</a></li>
+  <li><a href="#sec-acyl" id="toc-sec-acyl" class="nav-link" data-scroll-target="#sec-acyl"><span class="header-section-number">13</span> Acylcarnitines</a></li>
+  <li><a href="#sec-lipclass" id="toc-sec-lipclass" class="nav-link" data-scroll-target="#sec-lipclass"><span class="header-section-number">14</span> Lipid classes</a></li>
+  <li><a href="#sec-icc" id="toc-sec-icc" class="nav-link" data-scroll-target="#sec-icc"><span class="header-section-number">15</span> Visit-to-visit reproducibility</a></li>
+  <li><a href="#sec-lipqc" id="toc-sec-lipqc" class="nav-link" data-scroll-target="#sec-lipqc"><span class="header-section-number">16</span> Lipidomics data quality</a></li>
+  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">17</span> Summary</a></li>
   </ul>
 </nav>
     </div>
@@ -187,7 +190,7 @@ ul.task-list li input[type="checkbox"] {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./cmdi_tg_correction_diagnostic.html">Sections</a></li><li class="breadcrumb-item"><a href="./cmsi_prediction_model.html">Prediction Model</a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title">A block-wise prediction model for the Composite Metabolic Syndrome Index</h1>
-<p class="subtitle lead">Final model (v8): selection, validation, effects and sensitivity analyses</p>
+<p class="subtitle lead">Final model (v9): selection, validation, effects and sensitivity analyses</p>
 </div>
 
 
@@ -198,7 +201,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 19, 2026</p>
+      <p class="date">December 3, 2026</p>
     </div>
   </div>
   
@@ -213,13 +216,27 @@ ul.task-list li input[type="checkbox"] {
 <section id="purpose-and-scope" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Purpose and scope</h1>
 <p>This document reports the final clinical prediction model for the Composite Metabolic Syndrome Index (CMSI) in the CODIET cohort. The index itself (version 4: corrected triglycerides, fixed clinical bounds, IDF anchors with a sex-specific HDL threshold) is constructed and justified in <a href="./cmdi_tg_correction_diagnostic.html#sec-v4">Index Reconstruction</a>.</p>
-<p>The model has two purposes: to predict the CMSI from routinely collected and omics measurements, and to identify which measurements carry information about it. The second purpose requires care, because some predictors overlap the index’s own components, and a lenient screen admits correlated measurements that add little. The sections on body composition (<a href="#sec-bmi" class="quarto-xref">Section&nbsp;9</a>), the index without BMI (<a href="#sec-nobmi" class="quarto-xref">Section&nbsp;10</a>), the diet indices (<a href="#sec-diet" class="quarto-xref">Section&nbsp;11</a>) and the acylcarnitines (<a href="#sec-acyl" class="quarto-xref">Section&nbsp;12</a>) examine the main cases.</p>
+<p>The model has two purposes: to predict the CMSI from routinely collected and omics measurements, and to identify which measurements carry information about it. The second purpose requires care, because some predictors overlap the index’s own components, and a lenient screen admits correlated measurements that add little. The main cases are examined in separate sections:</p>
+<ul>
+<li>body composition (<a href="#sec-bmi" class="quarto-xref">Section&nbsp;9</a>) and the index without BMI (<a href="#sec-nobmi" class="quarto-xref">Section&nbsp;10</a>);</li>
+<li>the diet indices, rebuilt for this version (<a href="#sec-diet" class="quarto-xref">Section&nbsp;11</a>);</li>
+<li>centre and age (<a href="#sec-centre" class="quarto-xref">Section&nbsp;12</a>);</li>
+<li>the acylcarnitines (<a href="#sec-acyl" class="quarto-xref">Section&nbsp;13</a>) and the lipid classes (<a href="#sec-lipclass" class="quarto-xref">Section&nbsp;14</a>).</li>
+</ul>
 </section>
 <section id="sec-methods" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Data and methods</h1>
 <section id="cohort-and-outcome" class="level2">
 <h2 class="anchored" data-anchor-id="cohort-and-outcome">Cohort and outcome</h2>
-<p>The analysis dataset (<code>dat4</code>) holds 271 visits from 144 participants (96 women, 48 men), with up to two visits each (V1 and V3). The outcome is the CMSI: 100 × the geometric mean of four desirability scores for BMI, triglycerides, HDL cholesterol and fasting glucose, each rising with a worse value. The index is treated as an ordinal outcome (<code>rms::orm</code>); for calibration it is dichotomised at its median, 46.37.</p>
+<p>The analysis dataset holds 271 visits from 144 participants (96 women, 48 men), with up to two visits each (V1 and V3), recruited at five centres:</p>
+<ul>
+<li>AUTH 63 visits;</li>
+<li>CBG 33;</li>
+<li>Cork 86;</li>
+<li>ICL 37;</li>
+<li>UVEG 52.</li>
+</ul>
+<p>The outcome is the CMSI: 100 × the geometric mean of four desirability scores for BMI, triglycerides, HDL cholesterol and fasting glucose, each rising with a worse value. The index is treated as an ordinal outcome; for calibration it is dichotomised at its median, 46.37.</p>
 </section>
 <section id="predictor-blocks" class="level2">
 <h2 class="anchored" data-anchor-id="predictor-blocks">Predictor blocks</h2>
@@ -234,10 +251,10 @@ Table&nbsp;1: Predictor blocks in screening order, with the number of candidate 
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 7%">
-<col style="width: 32%">
+<col style="width: 6%">
+<col style="width: 37%">
 <col style="width: 12%">
-<col style="width: 47%">
+<col style="width: 43%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -250,8 +267,8 @@ Table&nbsp;1: Predictor blocks in screening order, with the number of candidate 
 <tbody>
 <tr class="odd">
 <td style="text-align: right;">0</td>
-<td style="text-align: left;">Base (age, sex, BP score)</td>
-<td style="text-align: right;">3</td>
+<td style="text-align: left;">Base (age, sex, BP score, centre)</td>
+<td style="text-align: right;">4</td>
 <td style="text-align: left;">forced into every model</td>
 </tr>
 <tr class="even">
@@ -348,19 +365,58 @@ Table&nbsp;1: Predictor blocks in screening order, with the number of candidate 
 </tr>
 <tr class="even">
 <td>132 triglyceride, diacylglycerol and cholesteryl-ester species</td>
-<td>do not track the clinical lipid assays and are not reproducible between visits (<a href="#sec-lipqc" class="quarto-xref">Section&nbsp;14</a>)</td>
+<td>do not track the clinical lipid assays and are not reproducible between visits (<a href="#sec-lipqc" class="quarto-xref">Section&nbsp;16</a>)</td>
 </tr>
 </tbody>
 </table>
 </section>
+<section id="diet-indices" class="level2">
+<h2 class="anchored" data-anchor-id="diet-indices">Diet indices</h2>
+<p>The Dietary Inflammatory Index (DII) and Healthy Eating Index (HEI) were rebuilt for this model from the food-level Intake24 export of all centres (July 2025). The values used in earlier versions had three problems:</p>
+<ul>
+<li><strong>DII units.</strong> Eight DII components were 1000-fold off because of mislabelled units in the Intake24 headers.</li>
+<li><strong>HEI formulas.</strong> Four HEI components were miscomputed. Fruit was taken from a vegetable column; saturated fat and sodium scored the maximum for everyone; added sugars counted table sugar only.</li>
+<li><strong>Source and summary.</strong> Both indices used per-nutrient medians across recall days. The day file they came from pooled one centre’s visits and lacked about 110 recalls.</li>
+</ul>
+<p>The rebuild proceeds as follows:</p>
+<ul>
+<li><strong>Recalls.</strong> Each recall is the sum of its food rows. Recalls below 300 or above 6,000 kcal are excluded.</li>
+<li><strong>Intakes.</strong> Each nutrient is the <strong>mean</strong> over the recall days of a participant-visit.</li>
+<li><strong>DII.</strong> Computed as in Shivappa et al.&nbsp;(2014): 28 parameters, each component = inflammatory weight × (2Φ(z) − 1).</li>
+<li><strong>HEI.</strong> Follows HEI-2015 with 11 of its 13 components (no grain data; dairy is cheese only), scaled to 0–100.</li>
+<li><strong>Imputation.</strong> The 17 model visits without a diary were imputed jointly for both indices: wide format, so a person’s other visits inform the missing one (mice, predictive mean matching, m = 20, averaged). The imputation uses no outcome information.</li>
+</ul>
+<p>The comparison with the earlier values is in <a href="#sec-diet" class="quarto-xref">Section&nbsp;11</a>.</p>
+</section>
 <section id="screening-model-and-validation" class="level2">
 <h2 class="anchored" data-anchor-id="screening-model-and-validation">Screening, model and validation</h2>
 <ul>
-<li><strong>Base block.</strong> Age, sex and blood-pressure score are forced into every model and never screened.</li>
-<li><strong>Per-block preprocessing.</strong> Variables with more than 10 % missing values or no variation are dropped. Omics variables, and skewed non-omics variables, are log2-transformed (decided once on the full data). Blocks with more variables than half the sample size are first reduced to cluster representatives (complete linkage on 1 − ρ²). Redundant variables are then removed with <code>Hmisc::redun</code> (R² ≥ 0.75), which does not use the outcome. Missing values are imputed with QRILC for omics blocks and <code>aregImpute</code> otherwise.</li>
-<li><strong>Sequential screening.</strong> Blocks are screened in the order of <a href="#tbl-blocks" class="quarto-xref">Table&nbsp;1</a>. Each candidate is tested one at a time, adjusted for the base block and the survivors of all earlier blocks (cluster-robust Wald test, participants as clusters; omics candidates on observed values only). Benjamini–Hochberg FDR is applied within each block, with q &lt; 0.2 to survive. A later block must therefore add to the earlier ones.</li>
-<li><strong>Final model.</strong> Base terms plus all survivors, continuous terms as restricted cubic splines with three knots, fitted as a penalised proportional-odds model (penalty 65 on simple terms and 130 on nonlinear terms, chosen so that the bootstrap-corrected calibration slope equals 1), with cluster-robust variance.</li>
-<li><strong>Validation.</strong> Efron–Gong optimism bootstrap with B = 400 resamples of participants. Every step above, from preprocessing to the final fit, is repeated in each replicate, so the optimism estimates include variable selection. Block increments are the corrected Spearman ρ of the cumulative model after each block. Selection stability is the percentage of replicates in which a variable is selected.</li>
+<li><strong>Base block.</strong> Age, sex, blood-pressure score and recruitment centre are forced into every model and never screened. Centre makes screening and all estimates within-centre.</li>
+<li><strong>Per-block preprocessing.</strong>
+<ul>
+<li>Variables with more than 10 % missing values or no variation are dropped.</li>
+<li>Omics variables, and skewed non-omics variables, are log2-transformed (decided once on the full data).</li>
+<li>Blocks with more variables than half the sample size are first reduced to cluster representatives (complete linkage on 1 − ρ²).</li>
+<li>Redundant variables are then removed with <code>Hmisc::redun</code> (R² ≥ 0.75), which does not use the outcome.</li>
+<li>Missing values are imputed with QRILC for omics blocks and <code>aregImpute</code> otherwise.</li>
+</ul></li>
+<li><strong>Sequential screening.</strong> Blocks are screened in the order of <a href="#tbl-blocks" class="quarto-xref">Table&nbsp;1</a>.
+<ul>
+<li>Each candidate is tested one at a time, adjusted for the base block and the survivors of all earlier blocks (cluster-robust Wald test, participants as clusters; omics candidates on observed values only).</li>
+<li>Benjamini–Hochberg FDR is applied within each block, with q &lt; 0.2 to survive.</li>
+<li>A later block must therefore add to the earlier ones.</li>
+</ul></li>
+<li><strong>Final model.</strong> Base terms plus all survivors, continuous terms as restricted cubic splines with three knots, fitted as a penalised proportional-odds model with cluster-robust variance.
+<ul>
+<li>Penalty: 38.35 on simple terms and 76.70 on nonlinear terms.</li>
+<li>The penalty was chosen so that the bootstrap-corrected ordinal calibration slope equals 1, solved on a 40-point grid of penalties with 400 bootstrap replicates at each.</li>
+</ul></li>
+<li><strong>Validation.</strong> Efron–Gong optimism bootstrap with B = 400 resamples of participants.
+<ul>
+<li>Every step above, from preprocessing to the final fit, is repeated in each replicate, so the optimism estimates include variable selection.</li>
+<li>Block increments are the corrected Spearman ρ of the cumulative model after each block.</li>
+<li>Selection stability is the percentage of replicates in which a variable is selected.</li>
+</ul></li>
 </ul>
 </section>
 </section>
@@ -394,58 +450,58 @@ Table&nbsp;2: Apparent and optimism-corrected performance of the final model (B 
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Spearman ρ (predicted vs observed)</td>
-<td style="text-align: right;">0.756</td>
-<td style="text-align: right;">0.110</td>
-<td style="text-align: right;">0.646</td>
+<td style="text-align: right;">0.793</td>
+<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.680</td>
 <td style="text-align: right;">400</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">R²</td>
-<td style="text-align: right;">0.568</td>
-<td style="text-align: right;">0.173</td>
-<td style="text-align: right;">0.396</td>
+<td style="text-align: right;">0.620</td>
+<td style="text-align: right;">0.181</td>
+<td style="text-align: right;">0.439</td>
 <td style="text-align: right;">400</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Calibration slope (ordinal)</td>
-<td style="text-align: right;">1.512</td>
-<td style="text-align: right;">0.493</td>
-<td style="text-align: right;">1.019</td>
+<td style="text-align: right;">1.491</td>
+<td style="text-align: right;">0.491</td>
+<td style="text-align: right;">1.000</td>
 <td style="text-align: right;">400</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">g (Gini’s mean difference, linear predictor)</td>
-<td style="text-align: right;">1.543</td>
-<td style="text-align: right;">0.052</td>
-<td style="text-align: right;">1.491</td>
+<td style="text-align: right;">1.739</td>
+<td style="text-align: right;">0.049</td>
+<td style="text-align: right;">1.690</td>
 <td style="text-align: right;">400</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">gp (Gini’s mean difference, probability)</td>
-<td style="text-align: right;">0.300</td>
-<td style="text-align: right;">0.006</td>
-<td style="text-align: right;">0.293</td>
+<td style="text-align: right;">0.320</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.315</td>
 <td style="text-align: right;">400</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">pdm</td>
-<td style="text-align: right;">0.226</td>
-<td style="text-align: right;">0.007</td>
-<td style="text-align: right;">0.218</td>
+<td style="text-align: right;">0.242</td>
+<td style="text-align: right;">0.006</td>
+<td style="text-align: right;">0.235</td>
 <td style="text-align: right;">400</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Calibration intercept, P(Y ≥ median)</td>
 <td style="text-align: right;">-0.027</td>
-<td style="text-align: right;">-0.013</td>
-<td style="text-align: right;">-0.014</td>
+<td style="text-align: right;">-0.006</td>
+<td style="text-align: right;">-0.021</td>
 <td style="text-align: right;">400</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Calibration slope, P(Y ≥ median)</td>
-<td style="text-align: right;">1.434</td>
-<td style="text-align: right;">0.474</td>
-<td style="text-align: right;">0.960</td>
+<td style="text-align: right;">1.423</td>
+<td style="text-align: right;">0.477</td>
+<td style="text-align: right;">0.947</td>
 <td style="text-align: right;">400</td>
 </tr>
 </tbody>
@@ -455,7 +511,7 @@ Table&nbsp;2: Apparent and optimism-corrected performance of the final model (B 
 </figure>
 </div>
 </div>
-<p>The corrected rank correlation between predicted and observed index is 0.646 (apparent 0.756), and the corrected R² 0.396. The corrected ordinal calibration slope of 1.02 shows that the penalty removes the overfitting of the apparent fit (slope 1.51).</p>
+<p>The corrected rank correlation between predicted and observed index is 0.680 (apparent 0.793), and the corrected R² 0.439. The corrected ordinal calibration slope of 1.00 shows that the selected penalty corrects for the overshrinkage of the apparent fit (slope 1.49).</p>
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-calibration" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -464,7 +520,7 @@ Table&nbsp;2: Apparent and optimism-corrected performance of the final model (B 
 <img src="cmsi_prediction_model_files/figure-html/fig-calibration-1.png" class="img-fluid figure-img" width="720">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Out-of-sample calibration of P(CMSI ≥ median), pooled over the bootstrap replicates (lowess, span 3/4). The bias-corrected curve below about 0.05 is a smoother end effect, not a probability.
+Figure&nbsp;1: Out-of-sample calibration of P(CMSI ≥ median), pooled over the bootstrap replicates (lowess, span 3/4).
 </figcaption>
 </figure>
 </div>
@@ -488,35 +544,35 @@ Table&nbsp;3: Calibration checks on the apparent linear predictor: slope of the 
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Slope at 25th percentile cut</td>
-<td style="text-align: left;">1.63</td>
+<td style="text-align: left;">1.62</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Slope at median cut</td>
-<td style="text-align: left;">1.43</td>
+<td style="text-align: left;">1.42</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Slope at 75th percentile cut</td>
-<td style="text-align: left;">1.90</td>
+<td style="text-align: left;">2.00</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Nonlinearity of calibration (χ², 2 d.f.)</td>
-<td style="text-align: left;">1.59</td>
+<td style="text-align: left;">0.30</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">P, nonlinearity</td>
-<td style="text-align: left;">0.453</td>
+<td style="text-align: left;">0.861</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">AIC logit</td>
-<td style="text-align: left;">254.1</td>
+<td style="text-align: left;">240.6</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">AIC probit</td>
-<td style="text-align: left;">255.4</td>
+<td style="text-align: left;">241.6</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">AIC cloglog</td>
-<td style="text-align: left;">263.7</td>
+<td style="text-align: left;">247.0</td>
 </tr>
 </tbody>
 </table>
@@ -525,7 +581,15 @@ Table&nbsp;3: Calibration checks on the apparent linear predictor: slope of the 
 </figure>
 </div>
 </div>
-<p>Calibration is good in the large and in slope. The flexible curve has a mild S-shape: over-prediction below about 0.35, slight under-prediction between about 0.45 and 0.75, and slight over-prediction above about 0.85. The nonlinearity of the calibration relation is not significant, the logit link fits best, and the slopes at the three cut-points support the proportional-odds assumption (the upper quartile is separated somewhat more sharply).</p>
+<ul>
+<li><strong>Calibration is good in the large, in slope and locally.</strong> The bias-corrected curve lies on the diagonal across the whole range of predicted probabilities. The S-shaped deviation of earlier versions is gone.</li>
+<li><strong>Checks.</strong>
+<ul>
+<li>The nonlinearity of the calibration relation is negligible (P = 0.86).</li>
+<li>The logit link fits best.</li>
+<li>The slopes at the three cut-points support the proportional-odds assumption; the upper quartile is separated somewhat more sharply.</li>
+</ul></li>
+</ul>
 </section>
 <section id="sec-blocks" class="level1" data-number="4">
 <h1 data-number="4"><span class="header-section-number">4</span> Block contributions</h1>
@@ -539,11 +603,11 @@ Table&nbsp;4: Optimism-corrected Spearman ρ of the cumulative model after each 
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 31%">
-<col style="width: 20%">
-<col style="width: 25%">
+<col style="width: 35%">
+<col style="width: 18%">
+<col style="width: 24%">
 <col style="width: 7%">
-<col style="width: 14%">
+<col style="width: 13%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -556,81 +620,81 @@ Table&nbsp;4: Optimism-corrected Spearman ρ of the cumulative model after each 
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Base (age, sex, BP score)</td>
+<td style="text-align: left;">Base (age, sex, BP score, centre)</td>
 <td style="text-align: right;">NA</td>
 <td style="text-align: right;">NA</td>
 <td style="text-align: right;">NA</td>
-<td style="text-align: right;">0.035</td>
+<td style="text-align: right;">0.230</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Activity</td>
 <td style="text-align: right;">3</td>
-<td style="text-align: right;">2.4</td>
-<td style="text-align: right;">0.185</td>
-<td style="text-align: right;">0.219</td>
+<td style="text-align: right;">2.1</td>
+<td style="text-align: right;">0.057</td>
+<td style="text-align: right;">0.287</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Dietary</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">1.4</td>
-<td style="text-align: right;">0.048</td>
-<td style="text-align: right;">0.268</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.4</td>
+<td style="text-align: right;">-0.010</td>
+<td style="text-align: right;">0.277</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Medication</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">1.2</td>
-<td style="text-align: right;">0.010</td>
-<td style="text-align: right;">0.278</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">-0.010</td>
+<td style="text-align: right;">0.268</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Device (bioimpedance, HRV)</td>
 <td style="text-align: right;">6</td>
 <td style="text-align: right;">6.3</td>
-<td style="text-align: right;">0.224</td>
-<td style="text-align: right;">0.502</td>
+<td style="text-align: right;">0.238</td>
+<td style="text-align: right;">0.505</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Biochemical</td>
-<td style="text-align: right;">7</td>
-<td style="text-align: right;">6.1</td>
-<td style="text-align: right;">0.062</td>
-<td style="text-align: right;">0.564</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">7.0</td>
+<td style="text-align: right;">0.066</td>
+<td style="text-align: right;">0.571</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Amino acids &amp; sugars</td>
 <td style="text-align: right;">3</td>
-<td style="text-align: right;">3.5</td>
-<td style="text-align: right;">0.034</td>
-<td style="text-align: right;">0.597</td>
+<td style="text-align: right;">3.2</td>
+<td style="text-align: right;">0.038</td>
+<td style="text-align: right;">0.609</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Acylcarnitines</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">3.5</td>
-<td style="text-align: right;">0.028</td>
-<td style="text-align: right;">0.625</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">3.2</td>
+<td style="text-align: right;">0.021</td>
+<td style="text-align: right;">0.631</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">HILIC metabolomics</td>
 <td style="text-align: right;">0</td>
-<td style="text-align: right;">1.9</td>
-<td style="text-align: right;">-0.012</td>
-<td style="text-align: right;">0.613</td>
+<td style="text-align: right;">1.8</td>
+<td style="text-align: right;">-0.011</td>
+<td style="text-align: right;">0.619</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Tyrosine–tryptophan pathway</td>
 <td style="text-align: right;">1</td>
-<td style="text-align: right;">2.0</td>
-<td style="text-align: right;">0.029</td>
-<td style="text-align: right;">0.642</td>
+<td style="text-align: right;">1.7</td>
+<td style="text-align: right;">0.021</td>
+<td style="text-align: right;">0.640</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Lipidomics</td>
 <td style="text-align: right;">3</td>
-<td style="text-align: right;">6.1</td>
-<td style="text-align: right;">0.004</td>
-<td style="text-align: right;">0.646</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">0.040</td>
+<td style="text-align: right;">0.680</td>
 </tr>
 </tbody>
 </table>
@@ -668,11 +732,20 @@ Figure&nbsp;3: Block profile: candidates screened, variables selected and the hi
 </div>
 </div>
 <ul>
-<li><strong>The base block carries almost no out-of-sample information</strong> (corrected ρ 0.035, interval including 0). With the sex-specific HDL anchor, sex no longer predicts the index.</li>
-<li><strong>Routine data reach ρ = 0.564</strong> after the biochemical block. <strong>All omics blocks together add 0.083.</strong> Amino acids and sugars, acylcarnitines and the tyrosine–tryptophan block each add about 0.03.</li>
-<li><strong>The HILIC block is a negative control.</strong> No HILIC feature survives the full-data screen; its negative increment is the optimism of screening it. The lipid block adds 0.004.</li>
-<li><strong>Increments are sequential.</strong> The activity block’s large increment is what it adds before body composition and biochemistry are known: sleep and sedentary fraction are selected in most replicates but add little once the later blocks are in the model (<a href="#fig-anovastab" class="quarto-xref">Figure&nbsp;6</a>).</li>
-<li>The device block’s increment, and the top rank of body fat mass, partly reflect the overlap between body composition and the BMI component of the outcome (<a href="#sec-bmi" class="quarto-xref">Section&nbsp;9</a>).</li>
+<li><strong>Most of the base block’s value is centre.</strong> The base block reaches a corrected ρ of 0.230. Without centre, age, sex and BP score reached 0.035 in the previous version, so most of this is between-centre difference in the index. Sex does not predict the index once the HDL component uses sex-specific thresholds.</li>
+<li><strong>Activity adds 0.057.</strong> It added 0.185 before centre was forced. Most of what the activity measures added then was between-centre difference.</li>
+<li><strong>The diet and medication blocks add nothing.</strong> No term is selected from either on the full data; their negative increments are the optimism of screening them.</li>
+<li><strong>Routine data reach ρ = 0.571</strong> after the biochemical block.</li>
+<li><strong>All omics blocks together add 0.109:</strong>
+<ul>
+<li>amino acids and sugars 0.038;</li>
+<li>acylcarnitines 0.021;</li>
+<li>tyrosine–tryptophan pathway 0.021;</li>
+<li>lipids 0.040. The lipid block is now the largest omics contributor, so the lipid data-quality caveat bears on performance (<a href="#sec-lipqc" class="quarto-xref">Section&nbsp;16</a>).</li>
+</ul></li>
+<li><strong>The HILIC block is a negative control.</strong> No HILIC feature survives the full-data screen; its negative increment is the optimism of screening it.</li>
+<li><strong>Increments are sequential.</strong> A block’s increment is what it adds given the earlier blocks.</li>
+<li><strong>The device block’s increment, and the high rank of body fat mass,</strong> partly reflect the overlap between body composition and the BMI component of the outcome (<a href="#sec-bmi" class="quarto-xref">Section&nbsp;9</a>).</li>
 </ul>
 </section>
 <section id="sec-stability" class="level1" data-number="5">
@@ -687,9 +760,9 @@ Table&nbsp;5: Variables in the final model by block, with selection stability (%
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 32%">
-<col style="width: 50%">
-<col style="width: 16%">
+<col style="width: 42%">
+<col style="width: 40%">
+<col style="width: 17%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -700,59 +773,49 @@ Table&nbsp;5: Variables in the final model by block, with selection stability (%
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Base (age, sex, BP score)</td>
+<td style="text-align: left;">Base (age, sex, BP score, centre)</td>
 <td style="text-align: left;">Blood pressure score</td>
 <td style="text-align: right;">NA</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Base (age, sex, BP score)</td>
+<td style="text-align: left;">Base (age, sex, BP score, centre)</td>
 <td style="text-align: left;">Age</td>
 <td style="text-align: right;">NA</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Base (age, sex, BP score)</td>
+<td style="text-align: left;">Base (age, sex, BP score, centre)</td>
 <td style="text-align: left;">Sex</td>
 <td style="text-align: right;">NA</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Base (age, sex, BP score, centre)</td>
+<td style="text-align: left;">Centre</td>
+<td style="text-align: right;">NA</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">Activity</td>
 <td style="text-align: left;">Steps</td>
-<td style="text-align: right;">54.2</td>
+<td style="text-align: right;">58.5</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Activity</td>
 <td style="text-align: left;">Sleep duration</td>
-<td style="text-align: right;">93.5</td>
+<td style="text-align: right;">80.8</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Activity</td>
 <td style="text-align: left;">Sedentary time</td>
-<td style="text-align: right;">87.5</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Dietary</td>
-<td style="text-align: left;">HEI scaled</td>
-<td style="text-align: right;">61.0</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Dietary</td>
-<td style="text-align: left;">Total DII</td>
-<td style="text-align: right;">78.0</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Medication</td>
-<td style="text-align: left;">Antihypertensive use</td>
-<td style="text-align: right;">63.2</td>
+<td style="text-align: right;">67.0</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Device (bioimpedance, HRV)</td>
 <td style="text-align: left;">Stress index</td>
-<td style="text-align: right;">70.2</td>
+<td style="text-align: right;">59.5</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Device (bioimpedance, HRV)</td>
 <td style="text-align: left;">Fatigue index</td>
-<td style="text-align: right;">86.5</td>
+<td style="text-align: right;">67.0</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Device (bioimpedance, HRV)</td>
@@ -762,127 +825,112 @@ Table&nbsp;5: Variables in the final model by block, with selection stability (%
 <tr class="odd">
 <td style="text-align: left;">Device (bioimpedance, HRV)</td>
 <td style="text-align: left;">Skeletal muscle mass</td>
-<td style="text-align: right;">64.0</td>
+<td style="text-align: right;">64.8</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Device (bioimpedance, HRV)</td>
 <td style="text-align: left;">Waist-to-hip ratio</td>
-<td style="text-align: right;">91.0</td>
+<td style="text-align: right;">90.5</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Device (bioimpedance, HRV)</td>
 <td style="text-align: left;">Body cell mass</td>
-<td style="text-align: right;">42.8</td>
+<td style="text-align: right;">43.8</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Biochemical</td>
 <td style="text-align: left;">HbA1c</td>
-<td style="text-align: right;">80.0</td>
+<td style="text-align: right;">85.5</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Biochemical</td>
 <td style="text-align: left;">25-hydroxyvitamin D3</td>
-<td style="text-align: right;">84.5</td>
+<td style="text-align: right;">74.0</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Biochemical</td>
-<td style="text-align: left;">Albumin</td>
-<td style="text-align: right;">45.2</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">Biochemical</td>
 <td style="text-align: left;">Total bilirubin</td>
-<td style="text-align: right;">79.8</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Biochemical</td>
-<td style="text-align: left;">Sodium</td>
-<td style="text-align: right;">56.2</td>
+<td style="text-align: right;">89.8</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Biochemical</td>
-<td style="text-align: left;">C-reactive protein</td>
-<td style="text-align: right;">43.5</td>
+<td style="text-align: left;">Sodium</td>
+<td style="text-align: right;">61.5</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Biochemical</td>
 <td style="text-align: left;">Red cell distribution width</td>
-<td style="text-align: right;">57.8</td>
+<td style="text-align: right;">60.0</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">Biochemical</td>
+<td style="text-align: left;">ALT / AST</td>
+<td style="text-align: right;">16.2</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Amino acids &amp; sugars</td>
 <td style="text-align: left;">Serum 1,5-anhydroglucitol</td>
-<td style="text-align: right;">89.5</td>
+<td style="text-align: right;">90.0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Amino acids &amp; sugars</td>
 <td style="text-align: left;">Serum glutamine / glutamic acid</td>
-<td style="text-align: right;">92.2</td>
+<td style="text-align: right;">94.2</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Amino acids &amp; sugars</td>
 <td style="text-align: left;">Serum BCAA / AAA</td>
-<td style="text-align: right;">81.8</td>
+<td style="text-align: right;">71.2</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Acylcarnitines</td>
 <td style="text-align: left;">Serum acetylcarnitine</td>
-<td style="text-align: right;">70.2</td>
+<td style="text-align: right;">57.2</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Acylcarnitines</td>
 <td style="text-align: left;">Serum propionylcarnitine</td>
-<td style="text-align: right;">25.5</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Acylcarnitines</td>
-<td style="text-align: left;">Serum butyrylcarnitine</td>
-<td style="text-align: right;">35.5</td>
+<td style="text-align: right;">22.5</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Acylcarnitines</td>
-<td style="text-align: left;">Serum valerylcarnitine</td>
-<td style="text-align: right;">35.2</td>
+<td style="text-align: left;">Serum butyrylcarnitine</td>
+<td style="text-align: right;">34.5</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Acylcarnitines</td>
-<td style="text-align: left;">Serum lauroylcarnitine</td>
-<td style="text-align: right;">25.5</td>
+<td style="text-align: left;">Serum valerylcarnitine</td>
+<td style="text-align: right;">37.5</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Acylcarnitines</td>
 <td style="text-align: left;">Serum stearoylcarnitine</td>
-<td style="text-align: right;">43.0</td>
+<td style="text-align: right;">45.5</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Acylcarnitines</td>
-<td style="text-align: left;">Serum linoleoylcarnitine</td>
-<td style="text-align: right;">36.8</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">Acylcarnitines</td>
 <td style="text-align: left;">Serum oleoylcarnitine</td>
-<td style="text-align: right;">66.5</td>
+<td style="text-align: right;">53.2</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Tyrosine–tryptophan pathway</td>
 <td style="text-align: left;">Urinary hippuric acid</td>
-<td style="text-align: right;">62.0</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Lipidomics</td>
-<td style="text-align: left;">Serum LPC20:0</td>
-<td style="text-align: right;">67.8</td>
+<td style="text-align: right;">45.5</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Lipidomics</td>
-<td style="text-align: left;">Serum LPE O-18:1/0:0 | LPE P-18:0/0:0</td>
-<td style="text-align: right;">18.0</td>
+<td style="text-align: left;">Serum LPC20:0</td>
+<td style="text-align: right;">82.0</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Lipidomics</td>
+<td style="text-align: left;">Serum LPE16:0/0:0</td>
+<td style="text-align: right;">24.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Lipidomics</td>
 <td style="text-align: left;">Serum PC28:1</td>
-<td style="text-align: right;">47.8</td>
+<td style="text-align: right;">55.2</td>
 </tr>
 </tbody>
 </table>
@@ -920,9 +968,15 @@ Figure&nbsp;5: Selection frequency split into availability (the variable survive
 </div>
 </div>
 <ul>
-<li>Nineteen variables are selected in at least 60 % of replicates: sleep, Gln/Glu, WHR, 1,5-anhydroglucitol, sedentary fraction, fatigue index, vitamin D, BCAA/AAA, HbA1c, bilirubin, DII, acetylcarnitine, stress index, LPC 20:0, oleoylcarnitine, skeletal muscle mass, antihypertensive use, hippurate and HEI.</li>
-<li><strong>Adiposity is stable as a construct, not as a variable.</strong> VFA, the muscle-to-weight ratio and body fat mass are each selected almost every time they reach the screen, but each reaches it in only a third or fewer of the replicates; which one represents the adiposity cluster changes between replicates (<a href="#tbl-construct" class="quarto-xref">Table&nbsp;6</a>). WHR is available in about 90 % of replicates and then almost always selected.</li>
-<li>Of the eight acylcarnitines in the final model, only acetyl- and oleoylcarnitine are reproducible (<a href="#sec-acyl" class="quarto-xref">Section&nbsp;12</a>).</li>
+<li><strong>14 variables are selected in at least 60 % of replicates:</strong> Serum glutamine / glutamic acid, Waist-to-hip ratio, Serum 1,5-anhydroglucitol, Total bilirubin, HbA1c, Serum LPC20:0, Sleep duration, 25-hydroxyvitamin D3, Serum BCAA / AAA, Sedentary time, Fatigue index, Skeletal muscle mass, Sodium, Red cell distribution width.</li>
+<li><strong>Neither diet index is selected in the full data.</strong> Each is selected in only 20 % (DII) and 20 % (HEI) of replicates (<a href="#sec-diet" class="quarto-xref">Section&nbsp;11</a>).</li>
+<li><strong>Adiposity is stable as a construct, not as a variable.</strong>
+<ul>
+<li>VFA, the muscle-to-weight ratio and body fat mass are each selected almost every time they reach the screen. Each reaches it in only a minority of replicates (body fat mass, the full-data term: 32 %), and which one represents the adiposity cluster changes between replicates (<a href="#tbl-construct" class="quarto-xref">Table&nbsp;6</a>).</li>
+<li>WHR is available in about 90 % of replicates and then almost always selected.</li>
+</ul></li>
+<li><strong>Acylcarnitines.</strong> Of the acylcarnitines in the final model, only acetyl- and oleoylcarnitine are reasonably reproducible (<a href="#sec-acyl" class="quarto-xref">Section&nbsp;13</a>).</li>
+<li><strong>LPE 16:0</strong> is selected in only 24 % of replicates, but the LPE class is selected far more often (<a href="#sec-lipclass" class="quarto-xref">Section&nbsp;14</a>).</li>
 </ul>
 <div class="cell">
 <div id="tbl-construct" class="cell quarto-float quarto-figure quarto-figure-center anchored">
@@ -952,13 +1006,13 @@ Table&nbsp;6: Construct-level selection: % of replicates in which at least one m
 <td style="text-align: left;">Adiposity</td>
 <td style="text-align: left;">Visceral fat area; Body fat mass; Muscle mass / weight; TBW / weight; TBW / weight; Waist-to-height ratio; Body fat percentage; Body fat percentage; Fat mass index; ECM / body cell mass; ECM / body cell mass; Skeletal muscle index; Skeletal muscle index</td>
 <td style="text-align: right;">96.2</td>
-<td style="text-align: right;">96</td>
+<td style="text-align: right;">95.8</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Lean mass</td>
 <td style="text-align: left;">Skeletal muscle mass; Soft lean mass; Body cell mass; Body cell mass; Body cell mass</td>
 <td style="text-align: right;">98.2</td>
-<td style="text-align: right;">86</td>
+<td style="text-align: right;">87.0</td>
 </tr>
 </tbody>
 </table>
@@ -972,22 +1026,29 @@ Table&nbsp;6: Construct-level selection: % of replicates in which at least one m
 <div id="fig-anovastab" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-anovastab-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="cmsi_prediction_model_files/figure-html/fig-anovastab-1.png" class="img-fluid figure-img" width="960">
+<img src="cmsi_prediction_model_files/figure-html/fig-anovastab-1.png" class="img-fluid figure-img" width="864">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-anovastab-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;6: Partial χ² − d.f. in the final model against selection stability. Filled points: unconditional stability; open points: stability given availability.
+Figure&nbsp;6: Partial χ² − d.f. in the final model against selection stability. Filled points: unconditional stability; open points: stability given availability. Base-block terms are forced (open triangles at 100 %).
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>Body fat mass is the term with the largest χ² but is selected in only about a third of replicates, because VFA or the muscle-to-weight ratio represents the adiposity cluster in the rest. Sleep, sedentary fraction, DII and acetylcarnitine are the reverse: stable, but contributing little once all blocks are in the model.</p>
+<ul>
+<li><strong>Large χ², rarely reselected.</strong> LPE 16:0, body fat mass and PC 28:1 have the largest χ² of the screened terms but are selected in only 24, 32 and 55 % of replicates.
+<ul>
+<li>Body fat mass is selected whenever it is available; VFA or the muscle-to-weight ratio represents the adiposity cluster in the other replicates.</li>
+<li>LPE 16:0 is replaced by other LPE species (<a href="#sec-lipclass" class="quarto-xref">Section&nbsp;14</a>).</li>
+</ul></li>
+<li><strong>The reverse: stable, but little added in the final model.</strong> Bilirubin, sleep, sedentary fraction and steps are selected in most replicates but contribute little once all blocks are in the model.</li>
+</ul>
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-cooc" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cooc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="cmsi_prediction_model_files/figure-html/fig-cooc-1.png" class="img-fluid figure-img" width="1189">
+<img src="cmsi_prediction_model_files/figure-html/fig-cooc-1.png" class="img-fluid figure-img" width="1159">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cooc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;7: Co-selection lift for variables selected in at least 40 % of replicates: observed joint selection divided by the product of the marginal frequencies. Below 1: substitutes; above 1: complements.
@@ -996,7 +1057,11 @@ Figure&nbsp;7: Co-selection lift for variables selected in at least 40 % of repl
 </div>
 </div>
 </div>
-<p>Most lifts lie between 0.93 and 1.07, so the stable variables are not substitutes for one another. The clearest substitutes are mannose with albumin, sodium and stearoylcarnitine (mannose, screened after the biochemical block, competes for the same signal). The clearest complements are within blocks (the two sugars, the acylcarnitines, the two lipid species, HEI and DII, fatigue and stress), partly because the screen tests each candidate against earlier blocks but not against its own block-mates.</p>
+<p>Most lifts lie between about 0.9 and 1.1, so the stable variables are mostly not substitutes for one another.</p>
+<ul>
+<li><strong>The clearest complements are within blocks:</strong> acetyl-, oleoyl- and stearoylcarnitine; the monocyte- and platelet-to-lymphocyte ratios; steps and sedentary fraction; the fatigue and stress indices; skeletal muscle mass and body cell mass.</li>
+<li><strong>Why within-block pairs come out as complements.</strong> The screen tests each candidate against earlier blocks, but not against its own block-mates.</li>
+</ul>
 </section>
 <section id="sec-importance" class="level1" data-number="6">
 <h1 data-number="6"><span class="header-section-number">6</span> Predictor importance</h1>
@@ -1009,13 +1074,6 @@ Table&nbsp;7: Wald statistics of the terms in the final model (penalised fit, cl
 <div aria-describedby="tbl-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
-<colgroup>
-<col style="width: 60%">
-<col style="width: 8%">
-<col style="width: 7%">
-<col style="width: 14%">
-<col style="width: 9%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Term</th>
@@ -1027,263 +1085,228 @@ Table&nbsp;7: Wald statistics of the terms in the final model (penalised fit, cl
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: left;">Serum LPE16:0/0:0</td>
+<td style="text-align: right;">38.13</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">36.13</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Body fat mass</td>
-<td style="text-align: right;">39.46</td>
+<td style="text-align: right;">35.05</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">37.46</td>
+<td style="text-align: right;">33.05</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Serum PC28:1</td>
+<td style="text-align: right;">32.44</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">30.44</td>
 <td style="text-align: right;">0.0000</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Centre</td>
+<td style="text-align: right;">33.77</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">29.77</td>
+<td style="text-align: right;">0.0000</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">Serum glutamine / glutamic acid</td>
-<td style="text-align: right;">28.61</td>
+<td style="text-align: right;">21.36</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">26.61</td>
+<td style="text-align: right;">19.36</td>
 <td style="text-align: right;">0.0000</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">HbA1c</td>
-<td style="text-align: right;">21.86</td>
+<td style="text-align: right;">17.53</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">19.86</td>
-<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">15.53</td>
+<td style="text-align: right;">0.0002</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Waist-to-hip ratio</td>
-<td style="text-align: right;">15.27</td>
+<td style="text-align: right;">13.05</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">13.27</td>
-<td style="text-align: right;">0.0005</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Urinary hippuric acid</td>
-<td style="text-align: right;">14.60</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">12.60</td>
-<td style="text-align: right;">0.0007</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum oleoylcarnitine</td>
-<td style="text-align: right;">13.40</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">11.40</td>
-<td style="text-align: right;">0.0012</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Total bilirubin</td>
-<td style="text-align: right;">11.22</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">9.22</td>
-<td style="text-align: right;">0.0037</td>
+<td style="text-align: right;">11.05</td>
+<td style="text-align: right;">0.0015</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Red cell distribution width</td>
-<td style="text-align: right;">10.60</td>
+<td style="text-align: right;">12.88</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">8.60</td>
-<td style="text-align: right;">0.0050</td>
+<td style="text-align: right;">10.88</td>
+<td style="text-align: right;">0.0016</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Serum 1,5-anhydroglucitol</td>
-<td style="text-align: right;">10.57</td>
+<td style="text-align: right;">12.84</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">8.57</td>
-<td style="text-align: right;">0.0051</td>
+<td style="text-align: right;">10.84</td>
+<td style="text-align: right;">0.0016</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Serum PC28:1</td>
-<td style="text-align: right;">10.31</td>
+<td style="text-align: left;">Urinary hippuric acid</td>
+<td style="text-align: right;">12.37</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">8.31</td>
-<td style="text-align: right;">0.0058</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum BCAA / AAA</td>
-<td style="text-align: right;">9.99</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">7.99</td>
-<td style="text-align: right;">0.0068</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Fatigue index</td>
-<td style="text-align: right;">9.08</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">7.08</td>
-<td style="text-align: right;">0.0107</td>
+<td style="text-align: right;">10.37</td>
+<td style="text-align: right;">0.0021</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Stress index</td>
-<td style="text-align: right;">8.71</td>
+<td style="text-align: right;">11.87</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">6.71</td>
-<td style="text-align: right;">0.0128</td>
+<td style="text-align: right;">9.87</td>
+<td style="text-align: right;">0.0026</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Albumin</td>
-<td style="text-align: right;">8.04</td>
+<td style="text-align: left;">Serum oleoylcarnitine</td>
+<td style="text-align: right;">11.75</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">6.04</td>
-<td style="text-align: right;">0.0179</td>
+<td style="text-align: right;">9.75</td>
+<td style="text-align: right;">0.0028</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Serum BCAA / AAA</td>
+<td style="text-align: right;">10.14</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8.14</td>
+<td style="text-align: right;">0.0063</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Serum LPC20:0</td>
+<td style="text-align: right;">9.78</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">7.78</td>
+<td style="text-align: right;">0.0075</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">25-hydroxyvitamin D3</td>
-<td style="text-align: right;">7.99</td>
+<td style="text-align: right;">8.95</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">5.99</td>
-<td style="text-align: right;">0.0184</td>
+<td style="text-align: right;">6.95</td>
+<td style="text-align: right;">0.0114</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Skeletal muscle mass</td>
-<td style="text-align: right;">7.86</td>
+<td style="text-align: left;">Fatigue index</td>
+<td style="text-align: right;">8.08</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">5.86</td>
-<td style="text-align: right;">0.0197</td>
+<td style="text-align: right;">6.08</td>
+<td style="text-align: right;">0.0176</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Total DII</td>
-<td style="text-align: right;">7.03</td>
+<td style="text-align: left;">Skeletal muscle mass</td>
+<td style="text-align: right;">6.87</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">5.03</td>
-<td style="text-align: right;">0.0298</td>
+<td style="text-align: right;">4.87</td>
+<td style="text-align: right;">0.0323</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">C-reactive protein</td>
-<td style="text-align: right;">6.69</td>
+<td style="text-align: left;">Total bilirubin</td>
+<td style="text-align: right;">6.74</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">4.69</td>
-<td style="text-align: right;">0.0352</td>
+<td style="text-align: right;">4.74</td>
+<td style="text-align: right;">0.0344</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Sodium</td>
+<td style="text-align: right;">5.52</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">4.52</td>
+<td style="text-align: right;">0.0188</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sleep duration</td>
+<td style="text-align: right;">5.59</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3.59</td>
+<td style="text-align: right;">0.0610</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Age</td>
-<td style="text-align: right;">6.20</td>
+<td style="text-align: right;">4.41</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">4.20</td>
-<td style="text-align: right;">0.0451</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">HEI scaled</td>
-<td style="text-align: right;">5.98</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">3.98</td>
-<td style="text-align: right;">0.0503</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum acetylcarnitine</td>
-<td style="text-align: right;">5.76</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">3.76</td>
-<td style="text-align: right;">0.0561</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Sodium</td>
-<td style="text-align: right;">4.23</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">3.23</td>
-<td style="text-align: right;">0.0398</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Sleep duration</td>
-<td style="text-align: right;">4.76</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">2.76</td>
-<td style="text-align: right;">0.0926</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Antihypertensive use</td>
-<td style="text-align: right;">3.51</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">2.51</td>
-<td style="text-align: right;">0.0608</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum LPC20:0</td>
-<td style="text-align: right;">3.70</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">1.70</td>
-<td style="text-align: right;">0.1571</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum LPE O-18:1/0:0 | LPE P-18:0/0:0</td>
-<td style="text-align: right;">1.95</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">-0.05</td>
-<td style="text-align: right;">0.3765</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum propionylcarnitine</td>
-<td style="text-align: right;">1.71</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">-0.29</td>
-<td style="text-align: right;">0.4261</td>
+<td style="text-align: right;">2.41</td>
+<td style="text-align: right;">0.1102</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Serum valerylcarnitine</td>
-<td style="text-align: right;">1.55</td>
+<td style="text-align: right;">3.84</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">-0.45</td>
-<td style="text-align: right;">0.4617</td>
+<td style="text-align: right;">1.84</td>
+<td style="text-align: right;">0.1467</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Body cell mass</td>
-<td style="text-align: right;">1.23</td>
+<td style="text-align: left;">Serum acetylcarnitine</td>
+<td style="text-align: right;">3.58</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">-0.77</td>
-<td style="text-align: right;">0.5410</td>
+<td style="text-align: right;">1.58</td>
+<td style="text-align: right;">0.1666</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Serum butyrylcarnitine</td>
-<td style="text-align: right;">1.19</td>
+<td style="text-align: left;">ALT / AST</td>
+<td style="text-align: right;">1.58</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">-0.81</td>
-<td style="text-align: right;">0.5525</td>
+<td style="text-align: right;">-0.42</td>
+<td style="text-align: right;">0.4533</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">Serum propionylcarnitine</td>
+<td style="text-align: right;">1.33</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">-0.67</td>
+<td style="text-align: right;">0.5132</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Blood pressure score</td>
-<td style="text-align: right;">1.10</td>
+<td style="text-align: right;">1.22</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">-0.90</td>
-<td style="text-align: right;">0.5775</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Sex</td>
-<td style="text-align: right;">0.08</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">-0.92</td>
-<td style="text-align: right;">0.7713</td>
+<td style="text-align: right;">-0.78</td>
+<td style="text-align: right;">0.5434</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">Sex</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">-1.00</td>
+<td style="text-align: right;">0.9458</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Sedentary time</td>
-<td style="text-align: right;">0.83</td>
+<td style="text-align: right;">0.85</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">-1.17</td>
-<td style="text-align: right;">0.6617</td>
+<td style="text-align: right;">-1.15</td>
+<td style="text-align: right;">0.6552</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Serum butyrylcarnitine</td>
+<td style="text-align: right;">0.82</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">-1.18</td>
+<td style="text-align: right;">0.6625</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Serum stearoylcarnitine</td>
-<td style="text-align: right;">0.72</td>
+<td style="text-align: right;">0.82</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">-1.28</td>
-<td style="text-align: right;">0.6986</td>
+<td style="text-align: right;">-1.18</td>
+<td style="text-align: right;">0.6637</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Steps</td>
-<td style="text-align: right;">0.56</td>
+<td style="text-align: left;">Body cell mass</td>
+<td style="text-align: right;">0.36</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">-1.44</td>
-<td style="text-align: right;">0.7543</td>
+<td style="text-align: right;">-1.64</td>
+<td style="text-align: right;">0.8357</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Serum lauroylcarnitine</td>
-<td style="text-align: right;">0.43</td>
+<td style="text-align: left;">Steps</td>
+<td style="text-align: right;">0.30</td>
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">-1.57</td>
-<td style="text-align: right;">0.8084</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum linoleoylcarnitine</td>
-<td style="text-align: right;">0.03</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">-1.97</td>
-<td style="text-align: right;">0.9838</td>
+<td style="text-align: right;">-1.70</td>
+<td style="text-align: right;">0.8591</td>
 </tr>
 </tbody>
 </table>
@@ -1303,7 +1326,7 @@ Table&nbsp;8: Joint Wald tests for groups of related terms (members present in t
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 56%">
+<col style="width: 57%">
 <col style="width: 8%">
 <col style="width: 7%">
 <col style="width: 14%">
@@ -1321,52 +1344,52 @@ Table&nbsp;8: Joint Wald tests for groups of related terms (members present in t
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Adiposity (WHR + body fat mass)</td>
-<td style="text-align: right;">45.72</td>
+<td style="text-align: right;">47.50</td>
 <td style="text-align: right;">4</td>
-<td style="text-align: right;">41.72</td>
+<td style="text-align: right;">43.50</td>
 <td style="text-align: right;">0.00000</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Lean mass (SMM + BCM)</td>
-<td style="text-align: right;">8.21</td>
+<td style="text-align: right;">7.38</td>
 <td style="text-align: right;">4</td>
-<td style="text-align: right;">4.21</td>
-<td style="text-align: right;">0.08422</td>
+<td style="text-align: right;">3.38</td>
+<td style="text-align: right;">0.11721</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Autonomic activity (fatigue + stress)</td>
-<td style="text-align: right;">14.55</td>
+<td style="text-align: right;">15.41</td>
 <td style="text-align: right;">4</td>
-<td style="text-align: right;">10.55</td>
-<td style="text-align: right;">0.00574</td>
+<td style="text-align: right;">11.41</td>
+<td style="text-align: right;">0.00393</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Diet indices (HEI + DII)</td>
-<td style="text-align: right;">14.99</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">10.99</td>
-<td style="text-align: right;">0.00472</td>
+<td style="text-align: left;">Lipids (LPC 20:0 + PC 28:1 + LPE 16:0)</td>
+<td style="text-align: right;">52.87</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">46.87</td>
+<td style="text-align: right;">0.00000</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Acylcarnitines: acetyl + oleoyl</td>
-<td style="text-align: right;">20.99</td>
+<td style="text-align: right;">17.14</td>
 <td style="text-align: right;">4</td>
-<td style="text-align: right;">16.99</td>
-<td style="text-align: right;">0.00032</td>
+<td style="text-align: right;">13.14</td>
+<td style="text-align: right;">0.00181</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Acylcarnitines: the other six</td>
-<td style="text-align: right;">10.58</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">-1.42</td>
-<td style="text-align: right;">0.56531</td>
+<td style="text-align: left;">Acylcarnitines: the others selected</td>
+<td style="text-align: right;">12.21</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">4.21</td>
+<td style="text-align: right;">0.14191</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Acylcarnitines: all eight</td>
-<td style="text-align: right;">51.21</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">35.21</td>
-<td style="text-align: right;">0.00001</td>
+<td style="text-align: left;">Acylcarnitines: all selected</td>
+<td style="text-align: right;">42.77</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">30.77</td>
+<td style="text-align: right;">0.00002</td>
 </tr>
 </tbody>
 </table>
@@ -1383,13 +1406,32 @@ Table&nbsp;8: Joint Wald tests for groups of related terms (members present in t
 <img src="cmsi_prediction_model_files/figure-html/fig-anovapooled-1.png" class="img-fluid figure-img" width="960">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-anovapooled-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;8: Partial χ² − d.f. of each term, with related terms pooled (hatched bars). Acylcarnitines are shown as single terms.
+Figure&nbsp;8: Partial χ² − d.f. of each term, with related terms pooled (hatched bars). Acylcarnitines and lipid species are shown as single terms.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>With constructs pooled, the order is adiposity, Gln/Glu, HbA1c, hippurate, oleoylcarnitine, the diet indices, autonomic activity and bilirubin. Lean mass (SMM with body cell mass) is not significant jointly. The top rank of adiposity comes mostly from body fat mass, whose association runs through the BMI component of the outcome (<a href="#sec-bmi" class="quarto-xref">Section&nbsp;9</a>).</p>
+<ul>
+<li><strong>Pooled order.</strong> With constructs pooled, the order is:
+<ol type="1">
+<li>adiposity;</li>
+<li>LPE 16:0;</li>
+<li>PC 28:1;</li>
+<li>centre;</li>
+<li>Gln/Glu;</li>
+<li>HbA1c;</li>
+<li>autonomic activity;</li>
+<li>RDW, 1,5-anhydroglucitol, hippurate and oleoylcarnitine.</li>
+</ol></li>
+<li><strong>Lean mass</strong> (SMM with body cell mass) is not significant jointly.</li>
+<li><strong>Adiposity’s top rank comes mostly from body fat mass,</strong> whose association runs through the BMI component of the outcome (<a href="#sec-bmi" class="quarto-xref">Section&nbsp;9</a>).</li>
+<li><strong>The two lipid species are new at the top of the ranking.</strong> In the previous model, fitted with a heavier penalty, PC 28:1 ranked tenth and LPE 16:0 was not selected. Two things changed together:
+<ul>
+<li>the lower penalty;</li>
+<li>LPE 16:0 entering alongside PC 28:1 and LPC 20:0. Their size should be read with the lipid caveats (<a href="#sec-lipclass" class="quarto-xref">Section&nbsp;14</a>, <a href="#sec-lipqc" class="quarto-xref">Section&nbsp;16</a>).</li>
+</ul></li>
+</ul>
 </section>
 <section id="sec-effects" class="level1" data-number="7">
 <h1 data-number="7"><span class="header-section-number">7</span> Effects</h1>
@@ -1409,29 +1451,43 @@ Figure&nbsp;9: Change in the odds of a higher CMSI for an inter-quartile change 
 </div>
 <p>The estimates describe the prediction model. Penalisation shrinks them towards zero, and the intervals are too narrow for inference because they ignore selection.</p>
 <ul>
-<li><strong>Higher index:</strong> body fat mass, HbA1c, fatigue index (higher = lower overall autonomic activity on the device scale), BCAA/AAA, WHR, CRP, sodium, albumin, antihypertensive use, RDW.</li>
-<li><strong>Lower index:</strong> hippurate, DII, oleoylcarnitine, bilirubin, Gln/Glu, age, 1,5-anhydroglucitol, vitamin D, acetylcarnitine, sleep duration, PC 28:1, LPC 20:0.</li>
-<li><strong>About zero:</strong> sex, skeletal muscle mass, sedentary fraction, steps, stress index (whose curve bends, <a href="#sec-partial" class="quarto-xref">Section&nbsp;8</a>), and the six acylcarnitines other than acetyl and oleoyl.</li>
+<li><strong>Higher index:</strong>
+<ul>
+<li>body fat mass, HbA1c, LPE 16:0;</li>
+<li>fatigue index (higher = lower overall autonomic activity on the device scale);</li>
+<li>BCAA/AAA, sodium, WHR, RDW;</li>
+<li>stress index and the ALT/AST ratio (smaller).</li>
+</ul></li>
+<li><strong>Lower index:</strong>
+<ul>
+<li>hippurate, PC 28:1, oleoylcarnitine, 1,5-anhydroglucitol;</li>
+<li>sleep duration, LPC 20:0, Gln/Glu, bilirubin, vitamin D;</li>
+<li>age, acetyl- and valerylcarnitine.</li>
+</ul></li>
+<li><strong>About zero:</strong> sex, BP score, skeletal muscle mass, body cell mass, sedentary fraction, steps, and propionyl-, butyryl- and stearoylcarnitine.</li>
+<li><strong>Centre:</strong> AUTH has a markedly lower index than the other centres, which differ little among themselves (<a href="#sec-centre" class="quarto-xref">Section&nbsp;12</a>).</li>
 </ul>
 <div class="cell">
 <div id="tbl-signs" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-signs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;9: Direction check: marginal Spearman correlation of each continuous term with the CMSI against its model effect (% change in odds per inter-quartile range). Flag: opposite signs, with |ρ| &gt; 0.05 and |effect| &gt; 5 %.
+Table&nbsp;9: Direction check: marginal and within-centre Spearman correlation of each continuous term with the CMSI against its model effect (% change in odds per inter-quartile range). Flag: within-centre ρ and effect of opposite signs, with |ρ| &gt; 0.05 and |effect| &gt; 5 %.
 </figcaption>
 <div aria-describedby="tbl-signs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 50%">
+<col style="width: 35%">
 <col style="width: 12%">
-<col style="width: 20%">
-<col style="width: 16%">
+<col style="width: 17%">
+<col style="width: 18%">
+<col style="width: 15%">
 </colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: left;">Term</th>
 <th style="text-align: right;">Marginal ρ</th>
+<th style="text-align: right;">Within-centre ρ</th>
 <th style="text-align: right;">Model effect (%)</th>
 <th style="text-align: left;">Opposite sign</th>
 </tr>
@@ -1440,211 +1496,211 @@ Table&nbsp;9: Direction check: marginal Spearman correlation of each continuous 
 <tr class="odd">
 <td style="text-align: left;">Steps</td>
 <td style="text-align: right;">-0.105</td>
-<td style="text-align: right;">5.4</td>
+<td style="text-align: right;">-0.123</td>
+<td style="text-align: right;">5.1</td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Body fat mass</td>
 <td style="text-align: right;">0.475</td>
-<td style="text-align: right;">59.7</td>
+<td style="text-align: right;">0.483</td>
+<td style="text-align: right;">85.9</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">HbA1c</td>
 <td style="text-align: right;">0.269</td>
-<td style="text-align: right;">39.8</td>
+<td style="text-align: right;">0.243</td>
+<td style="text-align: right;">48.2</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Serum LPE16:0/0:0</td>
+<td style="text-align: right;">0.170</td>
+<td style="text-align: right;">0.206</td>
+<td style="text-align: right;">45.6</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">Fatigue index</td>
 <td style="text-align: right;">0.216</td>
-<td style="text-align: right;">30.1</td>
+<td style="text-align: right;">0.188</td>
+<td style="text-align: right;">33.9</td>
 <td style="text-align: left;"></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Urinary hippuric acid</td>
 <td style="text-align: right;">-0.242</td>
-<td style="text-align: right;">-29.2</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Total DII</td>
-<td style="text-align: right;">-0.135</td>
-<td style="text-align: right;">-27.1</td>
+<td style="text-align: right;">-0.214</td>
+<td style="text-align: right;">-31.0</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Serum oleoylcarnitine</td>
-<td style="text-align: right;">-0.151</td>
-<td style="text-align: right;">-23.5</td>
+<td style="text-align: left;">Serum PC28:1</td>
+<td style="text-align: right;">-0.127</td>
+<td style="text-align: right;">-0.107</td>
+<td style="text-align: right;">-30.5</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Total bilirubin</td>
-<td style="text-align: right;">-0.175</td>
-<td style="text-align: right;">-22.9</td>
+<td style="text-align: left;">Serum oleoylcarnitine</td>
+<td style="text-align: right;">-0.151</td>
+<td style="text-align: right;">-0.084</td>
+<td style="text-align: right;">-27.8</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Serum BCAA / AAA</td>
 <td style="text-align: right;">0.166</td>
-<td style="text-align: right;">22.2</td>
+<td style="text-align: right;">0.141</td>
+<td style="text-align: right;">27.3</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sodium</td>
+<td style="text-align: right;">0.116</td>
+<td style="text-align: right;">0.082</td>
+<td style="text-align: right;">26.1</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Serum 1,5-anhydroglucitol</td>
+<td style="text-align: right;">-0.168</td>
+<td style="text-align: right;">-0.219</td>
+<td style="text-align: right;">-24.5</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sleep duration</td>
+<td style="text-align: right;">-0.171</td>
+<td style="text-align: right;">-0.122</td>
+<td style="text-align: right;">-24.3</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Serum LPC20:0</td>
+<td style="text-align: right;">-0.260</td>
+<td style="text-align: right;">-0.343</td>
+<td style="text-align: right;">-24.0</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Serum glutamine / glutamic acid</td>
 <td style="text-align: right;">-0.356</td>
-<td style="text-align: right;">-22.0</td>
+<td style="text-align: right;">-0.380</td>
+<td style="text-align: right;">-24.0</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Total bilirubin</td>
+<td style="text-align: right;">-0.175</td>
+<td style="text-align: right;">-0.254</td>
+<td style="text-align: right;">-23.1</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">25-hydroxyvitamin D3</td>
+<td style="text-align: right;">-0.267</td>
+<td style="text-align: right;">-0.227</td>
+<td style="text-align: right;">-22.6</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Age</td>
 <td style="text-align: right;">-0.107</td>
-<td style="text-align: right;">-22.0</td>
+<td style="text-align: right;">-0.184</td>
+<td style="text-align: right;">-20.5</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Waist-to-hip ratio</td>
 <td style="text-align: right;">0.396</td>
-<td style="text-align: right;">20.4</td>
+<td style="text-align: right;">0.371</td>
+<td style="text-align: right;">19.1</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">C-reactive protein</td>
-<td style="text-align: right;">0.295</td>
-<td style="text-align: right;">19.8</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum 1,5-anhydroglucitol</td>
-<td style="text-align: right;">-0.168</td>
-<td style="text-align: right;">-19.0</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Sodium</td>
-<td style="text-align: right;">0.116</td>
-<td style="text-align: right;">18.9</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Albumin</td>
-<td style="text-align: right;">0.134</td>
-<td style="text-align: right;">18.9</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">25-hydroxyvitamin D3</td>
-<td style="text-align: right;">-0.267</td>
-<td style="text-align: right;">-18.6</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
 <td style="text-align: left;">Serum acetylcarnitine</td>
 <td style="text-align: right;">-0.132</td>
-<td style="text-align: right;">-17.9</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Sleep duration</td>
-<td style="text-align: right;">-0.171</td>
-<td style="text-align: right;">-17.8</td>
+<td style="text-align: right;">-0.066</td>
+<td style="text-align: right;">-18.7</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Serum PC28:1</td>
-<td style="text-align: right;">-0.127</td>
-<td style="text-align: right;">-15.3</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">Red cell distribution width</td>
 <td style="text-align: right;">0.156</td>
-<td style="text-align: right;">13.9</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum LPC20:0</td>
-<td style="text-align: right;">-0.260</td>
-<td style="text-align: right;">-12.4</td>
+<td style="text-align: right;">0.195</td>
+<td style="text-align: right;">16.1</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">HEI scaled</td>
-<td style="text-align: right;">0.081</td>
-<td style="text-align: right;">11.6</td>
+<td style="text-align: left;">Serum valerylcarnitine</td>
+<td style="text-align: right;">-0.143</td>
+<td style="text-align: right;">-0.095</td>
+<td style="text-align: right;">-15.1</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Stress index</td>
+<td style="text-align: right;">0.208</td>
+<td style="text-align: right;">0.204</td>
+<td style="text-align: right;">13.0</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ALT / AST</td>
+<td style="text-align: right;">0.054</td>
+<td style="text-align: right;">0.261</td>
+<td style="text-align: right;">8.5</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Body cell mass</td>
 <td style="text-align: right;">0.258</td>
-<td style="text-align: right;">11.6</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum LPE O-18:1/0:0 | LPE P-18:0/0:0</td>
-<td style="text-align: right;">-0.112</td>
-<td style="text-align: right;">-10.5</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum valerylcarnitine</td>
-<td style="text-align: right;">-0.143</td>
-<td style="text-align: right;">-7.9</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Stress index</td>
-<td style="text-align: right;">0.208</td>
-<td style="text-align: right;">6.1</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Blood pressure score</td>
-<td style="text-align: right;">0.051</td>
-<td style="text-align: right;">-4.6</td>
+<td style="text-align: right;">0.266</td>
+<td style="text-align: right;">7.3</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Serum butyrylcarnitine</td>
 <td style="text-align: right;">-0.124</td>
-<td style="text-align: right;">-4.6</td>
+<td style="text-align: right;">-0.082</td>
+<td style="text-align: right;">-5.1</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Serum propionylcarnitine</td>
-<td style="text-align: right;">-0.184</td>
-<td style="text-align: right;">-2.5</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum linoleoylcarnitine</td>
-<td style="text-align: right;">-0.123</td>
-<td style="text-align: right;">1.3</td>
-<td style="text-align: left;"></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum lauroylcarnitine</td>
-<td style="text-align: right;">-0.060</td>
-<td style="text-align: right;">-1.1</td>
+<td style="text-align: left;">Blood pressure score</td>
+<td style="text-align: right;">0.051</td>
+<td style="text-align: right;">0.074</td>
+<td style="text-align: right;">-4.8</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Skeletal muscle mass</td>
 <td style="text-align: right;">0.178</td>
-<td style="text-align: right;">0.9</td>
+<td style="text-align: right;">0.181</td>
+<td style="text-align: right;">3.3</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Serum stearoylcarnitine</td>
 <td style="text-align: right;">-0.096</td>
-<td style="text-align: right;">0.9</td>
+<td style="text-align: right;">-0.024</td>
+<td style="text-align: right;">2.9</td>
 <td style="text-align: left;"></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Sedentary time</td>
 <td style="text-align: right;">0.138</td>
-<td style="text-align: right;">0.4</td>
+<td style="text-align: right;">0.096</td>
+<td style="text-align: right;">1.9</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Serum propionylcarnitine</td>
+<td style="text-align: right;">-0.184</td>
+<td style="text-align: right;">-0.140</td>
+<td style="text-align: right;">-1.9</td>
 <td style="text-align: left;"></td>
 </tr>
 </tbody>
@@ -1654,13 +1710,22 @@ Table&nbsp;9: Direction check: marginal Spearman correlation of each continuous 
 </figure>
 </div>
 </div>
-<p>Only steps runs against its marginal direction, with an effect whose interval includes zero. The negative age effect is not a reversal: older participants in this cohort have a slightly lower index marginally as well, and adjustment strengthens it. Albumin and sodium are positive marginally too. Dropping one term at a time from the model shifts none of these three effects by more than about 4 percentage points, so each is a conditional association spread over many covariates rather than the product of one.</p>
+<ul>
+<li><strong>Steps</strong> is the only term that runs against its marginal and within-centre direction, with an effect whose interval includes zero.</li>
+<li><strong>Age</strong> is negative marginally and more so within centre; its explanation is examined in <a href="#sec-centre" class="quarto-xref">Section&nbsp;12</a>.</li>
+<li><strong>The ALT/AST ratio</strong> is barely associated with the index marginally but clearly within centre. Between-centre differences mask its association, which is why it enters only now that centre is forced.</li>
+</ul>
 </section>
 <section id="sec-partial" class="level1" data-number="8">
 <h1 data-number="8"><span class="header-section-number">8</span> Partial effects</h1>
-<p>Each panel varies one predictor across its observed range with the other terms at their reference values. The vertical axis is the predicted probability that the CMSI is at or above its median; ΔP is the change between the lower and upper quartiles. Coloured rug ticks are imputed values.</p>
+<p>Each panel varies one predictor across its observed range with the other terms at their reference values.</p>
+<ul>
+<li>The vertical axis is the predicted probability that the CMSI is at or above its median; ΔP is the change between the lower and upper quartiles.</li>
+<li>Coloured rug ticks are imputed values.</li>
+<li>No diet or medication term is in the final model, so those blocks have no panel.</li>
+</ul>
 <div class="tabset-margin-container"></div><div class="panel-tabset">
-<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Base</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">Activity</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-3-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-3" role="tab" aria-controls="tabset-1-3" aria-selected="false" href="">Dietary</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-4-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-4" role="tab" aria-controls="tabset-1-4" aria-selected="false" href="">Medication</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-5-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-5" role="tab" aria-controls="tabset-1-5" aria-selected="false" href="">Device</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-6-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-6" role="tab" aria-controls="tabset-1-6" aria-selected="false" href="">Biochemical</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-7-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-7" role="tab" aria-controls="tabset-1-7" aria-selected="false" href="">Amino acids &amp; sugars</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-8-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-8" role="tab" aria-controls="tabset-1-8" aria-selected="false" href="">Acylcarnitines</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-9-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-9" role="tab" aria-controls="tabset-1-9" aria-selected="false" href="">Tyrosine–tryptophan</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-10-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-10" role="tab" aria-controls="tabset-1-10" aria-selected="false" href="">Lipids</a></li></ul>
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Base</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">Activity</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-3-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-3" role="tab" aria-controls="tabset-1-3" aria-selected="false" href="">Device</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-4-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-4" role="tab" aria-controls="tabset-1-4" aria-selected="false" href="">Biochemical</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-5-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-5" role="tab" aria-controls="tabset-1-5" aria-selected="false" href="">Amino acids &amp; sugars</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-6-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-6" role="tab" aria-controls="tabset-1-6" aria-selected="false" href="">Acylcarnitines</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-7-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-7" role="tab" aria-controls="tabset-1-7" aria-selected="false" href="">Tyrosine–tryptophan</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-8-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-8" role="tab" aria-controls="tabset-1-8" aria-selected="false" href="">Lipids</a></li></ul>
 <div class="tab-content">
 <div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="cell">
@@ -1677,7 +1742,11 @@ Figure&nbsp;10: Base block (forced).
 </div>
 </div>
 </div>
-<p>Blood-pressure score and sex are flat. Age declines (ΔP about −6 %), more steeply above about 50 years.</p>
+<ul>
+<li><strong>Blood-pressure score and sex</strong> are flat.</li>
+<li><strong>Age</strong> declines (ΔP about −6 %), more steeply above about 50 years (<a href="#sec-centre" class="quarto-xref">Section&nbsp;12</a>).</li>
+<li><strong>Centre.</strong> AUTH has the lowest predicted probability; the other four centres are similar (ΔP AUTH to UVEG about +9 %).</li>
+</ul>
 </div>
 <div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
 <div class="cell">
@@ -1694,43 +1763,12 @@ Figure&nbsp;11: Activity block.
 </div>
 </div>
 </div>
-<p>Device-measured sleep declines linearly over 3.7–8.3 h/day (ΔP about −5 %), with no U-shape; long sleep is not represented. Sedentary fraction and steps are flat.</p>
+<ul>
+<li><strong>Sleep.</strong> Device-measured sleep declines linearly over 3.7–8.3 h/day (ΔP about −7 %), with no U-shape; long sleep is not represented.</li>
+<li><strong>Sedentary fraction and steps</strong> are flat.</li>
+</ul>
 </div>
 <div id="tabset-1-3" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-3-tab">
-<div class="cell">
-<div class="cell-output-display">
-<div id="fig-pe-dietary" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-pe-dietary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="cmsi_prediction_model_files/figure-html/fig-pe-dietary-1.png" class="img-fluid figure-img" width="768">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pe-dietary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;12: Dietary block.
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<p>DII declines linearly (ΔP about −8 %) and HEI rises gently (about +3 %), both against the expected direction (<a href="#sec-diet" class="quarto-xref">Section&nbsp;11</a>).</p>
-</div>
-<div id="tabset-1-4" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-4-tab">
-<div class="cell">
-<div class="cell-output-display">
-<div id="fig-pe-meds" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-pe-meds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="cmsi_prediction_model_files/figure-html/fig-pe-meds-1.png" class="img-fluid figure-img" width="576">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pe-meds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;13: Medication block.
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
-<p>Antihypertensive users have a higher predicted probability (about +4 %), with overlapping intervals. Drug class was not recorded, so indication and drug effects on the lipid components cannot be separated.</p>
-</div>
-<div id="tabset-1-5" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-5-tab">
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-pe-human" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -1739,15 +1777,20 @@ Figure&nbsp;13: Medication block.
 <img src="cmsi_prediction_model_files/figure-html/fig-pe-human-1.png" class="img-fluid figure-img" width="768">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pe-human-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;14: Device block (bioimpedance body composition and HRV indices).
+Figure&nbsp;12: Device block (bioimpedance body composition and HRV indices).
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>Body fat mass has the largest ΔP of any predictor (about +12 %); its association is mostly the BMI component of the outcome (<a href="#sec-bmi" class="quarto-xref">Section&nbsp;9</a>). WHR (about +5 %) and the fatigue index (about +7 %) rise linearly. The stress index is flat with a downturn above about 120; fatigue and stress measure the same autonomic-activity axis and are read jointly (<a href="#tbl-pooled" class="quarto-xref">Table&nbsp;8</a>). Skeletal muscle mass and body cell mass are flat or nearly so.</p>
+<ul>
+<li><strong>Body fat mass</strong> has the largest ΔP of any predictor (about +15 %). Its association is mostly the BMI component of the outcome (<a href="#sec-bmi" class="quarto-xref">Section&nbsp;9</a>).</li>
+<li><strong>WHR</strong> (about +4 %) and the <strong>fatigue index</strong> (about +7 %) rise linearly.</li>
+<li><strong>Stress index.</strong> Flat, with a downturn above about 120. Fatigue and stress measure the same autonomic-activity axis and are read jointly (<a href="#tbl-pooled" class="quarto-xref">Table&nbsp;8</a>).</li>
+<li><strong>Skeletal muscle mass and body cell mass</strong> are flat or nearly so.</li>
+</ul>
 </div>
-<div id="tabset-1-6" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-6-tab">
+<div id="tabset-1-4" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-4-tab">
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-pe-biochem" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -1756,15 +1799,20 @@ Figure&nbsp;14: Device block (bioimpedance body composition and HRV indices).
 <img src="cmsi_prediction_model_files/figure-html/fig-pe-biochem-1.png" class="img-fluid figure-img" width="768">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pe-biochem-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;15: Biochemical block.
+Figure&nbsp;13: Biochemical block.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>HbA1c is flat to about 5.4 % and rises above it (ΔP about +8 %), a threshold close to the ADA prediabetes cut-off of 5.7 %; its inter-quartile odds ratio therefore understates the effect in the upper range. Vitamin D and bilirubin decline linearly; RDW, sodium, albumin and CRP rise linearly (ΔP 3–5 %).</p>
+<ul>
+<li><strong>HbA1c</strong> is flat to about 5.4 % and rises above it (ΔP about +10 %). The threshold is close to the ADA prediabetes cut-off of 5.7 %, so its inter-quartile odds ratio understates the effect in the upper range.</li>
+<li><strong>Bilirubin and vitamin D</strong> decline linearly.</li>
+<li><strong>Sodium and RDW</strong> rise linearly.</li>
+<li><strong>The ALT/AST ratio</strong> rises slightly.</li>
+</ul>
 </div>
-<div id="tabset-1-7" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-7-tab">
+<div id="tabset-1-5" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-5-tab">
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-pe-aas" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -1773,15 +1821,18 @@ Figure&nbsp;15: Biochemical block.
 <img src="cmsi_prediction_model_files/figure-html/fig-pe-aas-1.png" class="img-fluid figure-img" width="768">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pe-aas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;16: Amino acids and sugars block.
+Figure&nbsp;14: Amino acids and sugars block.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>Gln/Glu and 1,5-anhydroglucitol decline (ΔP about −6 % and −5 %). BCAA/AAA is flat to about 2.4 and rises above it (about +5 %), consistent with the BCAA signature of insulin resistance appearing only at high ratios.</p>
+<ul>
+<li><strong>Gln/Glu and 1,5-anhydroglucitol</strong> decline linearly (ΔP about −7 % each).</li>
+<li><strong>BCAA/AAA</strong> is flat to about 2.4 and rises above it (about +6 %). This fits the BCAA signature of insulin resistance appearing only at high ratios.</li>
+</ul>
 </div>
-<div id="tabset-1-8" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-8-tab">
+<div id="tabset-1-6" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-6-tab">
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-pe-acylcar" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -1790,15 +1841,19 @@ Figure&nbsp;16: Amino acids and sugars block.
 <img src="cmsi_prediction_model_files/figure-html/fig-pe-acylcar-1.png" class="img-fluid figure-img" width="768">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pe-acylcar-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;17: Acylcarnitine block.
+Figure&nbsp;15: Acylcarnitine block.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>Acetyl- and oleoylcarnitine are flat below their lower quartile and decline above it (ΔP about −5 % and −7 %). The other six are flat (within about ±2 %).</p>
+<ul>
+<li><strong>Oleoyl- and acetylcarnitine</strong> decline, mainly above their lower quartiles (ΔP about −8 % and −5 %).</li>
+<li><strong>Valerylcarnitine</strong> declines slightly.</li>
+<li><strong>The other three</strong> are flat.</li>
+</ul>
 </div>
-<div id="tabset-1-9" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-9-tab">
+<div id="tabset-1-7" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-7-tab">
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-pe-ttp" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -1807,15 +1862,15 @@ Figure&nbsp;17: Acylcarnitine block.
 <img src="cmsi_prediction_model_files/figure-html/fig-pe-ttp-1.png" class="img-fluid figure-img" width="576">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pe-ttp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;18: Tyrosine–tryptophan pathway block.
+Figure&nbsp;16: Tyrosine–tryptophan pathway block.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>Urinary hippurate declines across its whole range, 43 to 1,700 µmol/mmol creatinine, with no plateau (ΔP about −9 %, the largest of the omics terms).</p>
+<p>Urinary hippurate declines across its whole range, 43 to 1,700 µmol/mmol creatinine, with no plateau (ΔP about −9 %).</p>
 </div>
-<div id="tabset-1-10" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-10-tab">
+<div id="tabset-1-8" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-8-tab">
 <div class="cell">
 <div class="cell-output-display">
 <div id="fig-pe-lip" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -1824,13 +1879,17 @@ Figure&nbsp;18: Tyrosine–tryptophan pathway block.
 <img src="cmsi_prediction_model_files/figure-html/fig-pe-lip-1.png" class="img-fluid figure-img" width="768">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pe-lip-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;19: Lipid block.
+Figure&nbsp;17: Lipid block.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>LPC 20:0, PC 28:1 and LPE O-18:1/P-18:0 decline near-linearly (ΔP −3 to −4 %). These three species are only weakly reproducible between visits and the lipidomics data carry a quality caveat (<a href="#sec-lipqc" class="quarto-xref">Section&nbsp;14</a>).</p>
+<ul>
+<li><strong>PC 28:1 and LPC 20:0</strong> decline (ΔP about −9 % and −7 %).</li>
+<li><strong>LPE 16:0</strong> rises (about +9 %).</li>
+<li><strong>Caveats.</strong> These species are weakly reproducible between visits, and the lipidomics data carry a quality caveat (<a href="#sec-lipclass" class="quarto-xref">Section&nbsp;14</a>, <a href="#sec-lipqc" class="quarto-xref">Section&nbsp;16</a>).</li>
+</ul>
 </div>
 </div>
 </div>
@@ -2095,111 +2154,111 @@ Table&nbsp;13: Body-composition terms in the final model and in two refits with 
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Final model</td>
-<td style="text-align: right;">204.9</td>
-<td style="text-align: right;">0.442</td>
+<td style="text-align: right;">238.5</td>
+<td style="text-align: right;">0.498</td>
 <td style="text-align: left;">Body fat mass</td>
-<td style="text-align: left;">1.60 (1.34–1.90)</td>
-<td style="text-align: right;">37.46</td>
+<td style="text-align: left;">1.86 (1.49–2.32)</td>
+<td style="text-align: right;">33.05</td>
 <td style="text-align: right;">0.003</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Final model</td>
-<td style="text-align: right;">204.9</td>
-<td style="text-align: right;">0.442</td>
+<td style="text-align: right;">238.5</td>
+<td style="text-align: right;">0.498</td>
 <td style="text-align: left;">Waist-to-hip ratio</td>
-<td style="text-align: left;">1.20 (1.04–1.39)</td>
-<td style="text-align: right;">13.27</td>
-<td style="text-align: right;">0.896</td>
+<td style="text-align: left;">1.19 (0.98–1.44)</td>
+<td style="text-align: right;">11.05</td>
+<td style="text-align: right;">0.267</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Final model</td>
-<td style="text-align: right;">204.9</td>
-<td style="text-align: right;">0.442</td>
+<td style="text-align: right;">238.5</td>
+<td style="text-align: right;">0.498</td>
 <td style="text-align: left;">Skeletal muscle mass</td>
-<td style="text-align: left;">1.01 (0.83–1.23)</td>
-<td style="text-align: right;">5.86</td>
-<td style="text-align: right;">0.105</td>
+<td style="text-align: left;">1.03 (0.82–1.30)</td>
+<td style="text-align: right;">4.87</td>
+<td style="text-align: right;">0.102</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Final model</td>
-<td style="text-align: right;">204.9</td>
-<td style="text-align: right;">0.442</td>
+<td style="text-align: right;">238.5</td>
+<td style="text-align: right;">0.498</td>
 <td style="text-align: left;">Body cell mass</td>
-<td style="text-align: left;">1.12 (0.92–1.36)</td>
-<td style="text-align: right;">-0.77</td>
-<td style="text-align: right;">0.418</td>
+<td style="text-align: left;">1.07 (0.85–1.35)</td>
+<td style="text-align: right;">-1.64</td>
+<td style="text-align: right;">0.650</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Muscle-to-weight ratio in place of SMM</td>
-<td style="text-align: right;">208.3</td>
-<td style="text-align: right;">0.451</td>
+<td style="text-align: right;">242.2</td>
+<td style="text-align: right;">0.507</td>
 <td style="text-align: left;">Body fat mass</td>
-<td style="text-align: left;">1.43 (1.24–1.65)</td>
-<td style="text-align: right;">38.16</td>
-<td style="text-align: right;">0.011</td>
+<td style="text-align: left;">1.55 (1.30–1.85)</td>
+<td style="text-align: right;">32.40</td>
+<td style="text-align: right;">0.017</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Muscle-to-weight ratio in place of SMM</td>
-<td style="text-align: right;">208.3</td>
-<td style="text-align: right;">0.451</td>
+<td style="text-align: right;">242.2</td>
+<td style="text-align: right;">0.507</td>
 <td style="text-align: left;">Waist-to-hip ratio</td>
-<td style="text-align: left;">1.13 (0.98–1.31)</td>
-<td style="text-align: right;">8.98</td>
-<td style="text-align: right;">0.466</td>
+<td style="text-align: left;">1.09 (0.90–1.33)</td>
+<td style="text-align: right;">6.55</td>
+<td style="text-align: right;">0.118</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Muscle-to-weight ratio in place of SMM</td>
-<td style="text-align: right;">208.3</td>
-<td style="text-align: right;">0.451</td>
+<td style="text-align: right;">242.2</td>
+<td style="text-align: right;">0.507</td>
 <td style="text-align: left;">Muscle mass / weight</td>
-<td style="text-align: left;">0.70 (0.59–0.84)</td>
-<td style="text-align: right;">13.74</td>
-<td style="text-align: right;">0.002</td>
+<td style="text-align: left;">0.63 (0.51–0.80)</td>
+<td style="text-align: right;">13.45</td>
+<td style="text-align: right;">0.006</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Muscle-to-weight ratio in place of SMM</td>
-<td style="text-align: right;">208.3</td>
-<td style="text-align: right;">0.451</td>
+<td style="text-align: right;">242.2</td>
+<td style="text-align: right;">0.507</td>
 <td style="text-align: left;">Body cell mass</td>
-<td style="text-align: left;">1.19 (0.98–1.45)</td>
-<td style="text-align: right;">1.26</td>
-<td style="text-align: right;">0.243</td>
+<td style="text-align: left;">1.21 (0.96–1.53)</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: right;">0.361</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">VFA in place of body fat mass</td>
-<td style="text-align: right;">198.5</td>
-<td style="text-align: right;">0.432</td>
+<td style="text-align: right;">229.1</td>
+<td style="text-align: right;">0.485</td>
 <td style="text-align: left;">Visceral fat area</td>
-<td style="text-align: left;">1.54 (1.24–1.90)</td>
-<td style="text-align: right;">36.43</td>
-<td style="text-align: right;">0.315</td>
+<td style="text-align: left;">1.74 (1.33–2.28)</td>
+<td style="text-align: right;">30.01</td>
+<td style="text-align: right;">0.502</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">VFA in place of body fat mass</td>
-<td style="text-align: right;">198.5</td>
-<td style="text-align: right;">0.432</td>
+<td style="text-align: right;">229.1</td>
+<td style="text-align: right;">0.485</td>
 <td style="text-align: left;">Waist-to-hip ratio</td>
-<td style="text-align: left;">1.22 (1.06–1.40)</td>
-<td style="text-align: right;">12.67</td>
-<td style="text-align: right;">0.820</td>
+<td style="text-align: left;">1.22 (1.01–1.46)</td>
+<td style="text-align: right;">9.62</td>
+<td style="text-align: right;">0.561</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">VFA in place of body fat mass</td>
-<td style="text-align: right;">198.5</td>
-<td style="text-align: right;">0.432</td>
+<td style="text-align: right;">229.1</td>
+<td style="text-align: right;">0.485</td>
 <td style="text-align: left;">Skeletal muscle mass</td>
-<td style="text-align: left;">0.97 (0.80–1.19)</td>
-<td style="text-align: right;">6.48</td>
-<td style="text-align: right;">0.052</td>
+<td style="text-align: left;">0.97 (0.76–1.24)</td>
+<td style="text-align: right;">5.25</td>
+<td style="text-align: right;">0.046</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">VFA in place of body fat mass</td>
-<td style="text-align: right;">198.5</td>
-<td style="text-align: right;">0.432</td>
+<td style="text-align: right;">229.1</td>
+<td style="text-align: right;">0.485</td>
 <td style="text-align: left;">Body cell mass</td>
-<td style="text-align: left;">1.21 (0.99–1.48)</td>
-<td style="text-align: right;">1.37</td>
-<td style="text-align: right;">0.133</td>
+<td style="text-align: left;">1.22 (0.96–1.55)</td>
+<td style="text-align: right;">0.61</td>
+<td style="text-align: right;">0.181</td>
 </tr>
 </tbody>
 </table>
@@ -2209,9 +2268,23 @@ Table&nbsp;13: Body-composition terms in the final model and in two refits with 
 </div>
 </div>
 <ul>
-<li><strong>Body fat mass relates to the BMI component, not to the metabolic ones.</strong> It correlates 0.91 with the BMI component score. Adjusted for sex, age and WHR, its odds ratio for a worse BMI component is in the thousands, while its odds ratios for the triglyceride, HDL and glucose components and for the index without BMI are close to 1 with intervals spanning 1. About 82 % of its partial covariance with the log index runs through the BMI component.</li>
-<li><strong>It is interchangeable with other adiposity measures.</strong> With VFA in its place, VFA takes a similar χ² and is linear; with BMI itself in its place (not shown) the fit is as good or slightly better. Its top rank is the model predicting the BMI component of its own outcome.</li>
-<li><strong>Lean mass carries no metabolic signal.</strong> At fixed fat mass and WHR, SMM relates only to the BMI component, and its total partial covariance with the index is about zero. The muscle-to-weight ratio is protective in the refit but is null on every component except BMI once adiposity is held fixed: at fixed fat and lean measures, a higher ratio simply means a lower weight.</li>
+<li><strong>Body fat mass relates to the BMI component, not to the metabolic ones.</strong>
+<ul>
+<li>It correlates 0.91 with the BMI component score.</li>
+<li>Adjusted for sex, age and WHR, its odds ratio for a worse BMI component is in the thousands. Its odds ratios for the triglyceride, HDL and glucose components and for the index without BMI are close to 1, with intervals spanning 1.</li>
+<li>About 82 % of its partial covariance with the log index runs through the BMI component.</li>
+</ul></li>
+<li><strong>It is interchangeable with other adiposity measures.</strong>
+<ul>
+<li>With VFA in its place, VFA takes a similar χ² and is linear.</li>
+<li>With BMI itself in its place (previous version, not shown) the fit is as good or slightly better.</li>
+<li>Its high rank is the model predicting the BMI component of its own outcome.</li>
+</ul></li>
+<li><strong>Lean mass carries no metabolic signal.</strong>
+<ul>
+<li>At fixed fat mass and WHR, SMM relates only to the BMI component, and its total partial covariance with the index is about zero.</li>
+<li>The muscle-to-weight ratio is protective in the refit but null on every component except BMI once adiposity is held fixed: at fixed fat and lean measures, a higher ratio simply means a lower weight.</li>
+</ul></li>
 </ul>
 </section>
 <section id="sec-nobmi" class="level1" data-number="10">
@@ -2227,11 +2300,11 @@ Table&nbsp;14: χ² − d.f. and rank of each term with the CMSI and with the in
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 47%">
-<col style="width: 6%">
+<col style="width: 40%">
+<col style="width: 7%">
+<col style="width: 15%">
 <col style="width: 13%">
-<col style="width: 12%">
-<col style="width: 20%">
+<col style="width: 22%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -2244,263 +2317,228 @@ Table&nbsp;14: χ² − d.f. and rank of each term with the CMSI and with the in
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: left;">Serum LPE16:0/0:0</td>
+<td style="text-align: right;">36.13</td>
+<td style="text-align: right;">29.34</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Body fat mass</td>
-<td style="text-align: right;">37.46</td>
-<td style="text-align: right;">0.89</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">25</td>
+<td style="text-align: right;">33.05</td>
+<td style="text-align: right;">0.17</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">23</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Serum PC28:1</td>
+<td style="text-align: right;">30.44</td>
+<td style="text-align: right;">21.69</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Centre</td>
+<td style="text-align: right;">29.77</td>
+<td style="text-align: right;">32.45</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">Serum glutamine / glutamic acid</td>
-<td style="text-align: right;">26.61</td>
-<td style="text-align: right;">24.81</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">1</td>
+<td style="text-align: right;">19.36</td>
+<td style="text-align: right;">22.03</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">HbA1c</td>
-<td style="text-align: right;">19.86</td>
-<td style="text-align: right;">13.91</td>
-<td style="text-align: right;">3</td>
-<td style="text-align: right;">3</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Waist-to-hip ratio</td>
-<td style="text-align: right;">13.27</td>
-<td style="text-align: right;">10.81</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">4</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Urinary hippuric acid</td>
-<td style="text-align: right;">12.60</td>
-<td style="text-align: right;">9.61</td>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">5</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum oleoylcarnitine</td>
-<td style="text-align: right;">11.40</td>
-<td style="text-align: right;">15.90</td>
+<td style="text-align: right;">15.53</td>
+<td style="text-align: right;">10.38</td>
 <td style="text-align: right;">6</td>
-<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Total bilirubin</td>
-<td style="text-align: right;">9.22</td>
-<td style="text-align: right;">8.01</td>
+<td style="text-align: left;">Waist-to-hip ratio</td>
+<td style="text-align: right;">11.05</td>
+<td style="text-align: right;">9.61</td>
 <td style="text-align: right;">7</td>
 <td style="text-align: right;">8</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Red cell distribution width</td>
-<td style="text-align: right;">8.60</td>
-<td style="text-align: right;">4.39</td>
+<td style="text-align: right;">10.88</td>
+<td style="text-align: right;">5.16</td>
 <td style="text-align: right;">8</td>
-<td style="text-align: right;">16</td>
+<td style="text-align: right;">15</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Serum 1,5-anhydroglucitol</td>
-<td style="text-align: right;">8.57</td>
-<td style="text-align: right;">8.12</td>
+<td style="text-align: right;">10.84</td>
+<td style="text-align: right;">9.58</td>
 <td style="text-align: right;">9</td>
-<td style="text-align: right;">7</td>
+<td style="text-align: right;">9</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Serum PC28:1</td>
-<td style="text-align: right;">8.31</td>
-<td style="text-align: right;">4.23</td>
+<td style="text-align: left;">Urinary hippuric acid</td>
+<td style="text-align: right;">10.37</td>
+<td style="text-align: right;">7.27</td>
 <td style="text-align: right;">10</td>
-<td style="text-align: right;">17</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum BCAA / AAA</td>
-<td style="text-align: right;">7.99</td>
-<td style="text-align: right;">8.22</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">6</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Fatigue index</td>
-<td style="text-align: right;">7.08</td>
-<td style="text-align: right;">6.85</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">11</td>
+<td style="text-align: right;">13</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Stress index</td>
-<td style="text-align: right;">6.71</td>
-<td style="text-align: right;">7.62</td>
-<td style="text-align: right;">13</td>
-<td style="text-align: right;">9</td>
+<td style="text-align: right;">9.87</td>
+<td style="text-align: right;">9.97</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">7</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Albumin</td>
-<td style="text-align: right;">6.04</td>
-<td style="text-align: right;">5.62</td>
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">13</td>
+<td style="text-align: left;">Serum oleoylcarnitine</td>
+<td style="text-align: right;">9.75</td>
+<td style="text-align: right;">13.63</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">5</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">25-hydroxyvitamin D3</td>
-<td style="text-align: right;">5.99</td>
-<td style="text-align: right;">6.59</td>
-<td style="text-align: right;">15</td>
+<td style="text-align: left;">Serum BCAA / AAA</td>
+<td style="text-align: right;">8.14</td>
+<td style="text-align: right;">7.49</td>
+<td style="text-align: right;">13</td>
 <td style="text-align: right;">12</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Skeletal muscle mass</td>
-<td style="text-align: right;">5.86</td>
-<td style="text-align: right;">4.19</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">18</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Total DII</td>
-<td style="text-align: right;">5.03</td>
-<td style="text-align: right;">4.93</td>
-<td style="text-align: right;">17</td>
+<td style="text-align: left;">Serum LPC20:0</td>
+<td style="text-align: right;">7.78</td>
+<td style="text-align: right;">9.04</td>
 <td style="text-align: right;">14</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">C-reactive protein</td>
-<td style="text-align: right;">4.69</td>
-<td style="text-align: right;">2.75</td>
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">21</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Age</td>
-<td style="text-align: right;">4.20</td>
-<td style="text-align: right;">3.13</td>
-<td style="text-align: right;">19</td>
-<td style="text-align: right;">19</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">HEI scaled</td>
-<td style="text-align: right;">3.98</td>
-<td style="text-align: right;">7.16</td>
-<td style="text-align: right;">20</td>
 <td style="text-align: right;">10</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Serum acetylcarnitine</td>
-<td style="text-align: right;">3.76</td>
-<td style="text-align: right;">4.76</td>
-<td style="text-align: right;">21</td>
+<td style="text-align: left;">25-hydroxyvitamin D3</td>
+<td style="text-align: right;">6.95</td>
+<td style="text-align: right;">8.10</td>
 <td style="text-align: right;">15</td>
+<td style="text-align: right;">11</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Fatigue index</td>
+<td style="text-align: right;">6.08</td>
+<td style="text-align: right;">5.86</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">14</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Skeletal muscle mass</td>
+<td style="text-align: right;">4.87</td>
+<td style="text-align: right;">3.46</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">18</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Total bilirubin</td>
+<td style="text-align: right;">4.74</td>
+<td style="text-align: right;">3.49</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">17</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">Sodium</td>
-<td style="text-align: right;">3.23</td>
-<td style="text-align: right;">3.08</td>
+<td style="text-align: right;">4.52</td>
+<td style="text-align: right;">4.51</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sleep duration</td>
+<td style="text-align: right;">3.59</td>
+<td style="text-align: right;">1.81</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Age</td>
+<td style="text-align: right;">2.41</td>
+<td style="text-align: right;">1.72</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">21</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Serum valerylcarnitine</td>
+<td style="text-align: right;">1.84</td>
+<td style="text-align: right;">0.37</td>
 <td style="text-align: right;">22</td>
+<td style="text-align: right;">22</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Serum acetylcarnitine</td>
+<td style="text-align: right;">1.58</td>
+<td style="text-align: right;">1.73</td>
+<td style="text-align: right;">23</td>
 <td style="text-align: right;">20</td>
 </tr>
-<tr class="odd">
-<td style="text-align: left;">Sleep duration</td>
-<td style="text-align: right;">2.76</td>
-<td style="text-align: right;">1.18</td>
-<td style="text-align: right;">23</td>
-<td style="text-align: right;">23</td>
-</tr>
 <tr class="even">
-<td style="text-align: left;">Antihypertensive use</td>
-<td style="text-align: right;">2.51</td>
-<td style="text-align: right;">0.74</td>
+<td style="text-align: left;">ALT / AST</td>
+<td style="text-align: right;">-0.42</td>
+<td style="text-align: right;">-0.23</td>
 <td style="text-align: right;">24</td>
-<td style="text-align: right;">26</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum LPC20:0</td>
-<td style="text-align: right;">1.70</td>
-<td style="text-align: right;">2.22</td>
-<td style="text-align: right;">25</td>
-<td style="text-align: right;">22</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum LPE O-18:1/0:0 | LPE P-18:0/0:0</td>
-<td style="text-align: right;">-0.05</td>
-<td style="text-align: right;">0.92</td>
-<td style="text-align: right;">26</td>
 <td style="text-align: right;">24</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Serum propionylcarnitine</td>
-<td style="text-align: right;">-0.29</td>
-<td style="text-align: right;">-1.53</td>
-<td style="text-align: right;">27</td>
-<td style="text-align: right;">35</td>
+<td style="text-align: right;">-0.67</td>
+<td style="text-align: right;">-1.55</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">31</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Serum valerylcarnitine</td>
-<td style="text-align: right;">-0.45</td>
-<td style="text-align: right;">-1.24</td>
-<td style="text-align: right;">28</td>
-<td style="text-align: right;">32</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Body cell mass</td>
-<td style="text-align: right;">-0.77</td>
-<td style="text-align: right;">-1.88</td>
-<td style="text-align: right;">29</td>
-<td style="text-align: right;">36</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum butyrylcarnitine</td>
-<td style="text-align: right;">-0.81</td>
-<td style="text-align: right;">-1.33</td>
-<td style="text-align: right;">30</td>
-<td style="text-align: right;">33</td>
-</tr>
-<tr class="odd">
 <td style="text-align: left;">Blood pressure score</td>
-<td style="text-align: right;">-0.90</td>
-<td style="text-align: right;">-0.91</td>
-<td style="text-align: right;">31</td>
-<td style="text-align: right;">28</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Sex</td>
-<td style="text-align: right;">-0.92</td>
-<td style="text-align: right;">-1.00</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">29</td>
+<td style="text-align: right;">-0.78</td>
+<td style="text-align: right;">-0.82</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">25</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">Sex</td>
+<td style="text-align: right;">-1.00</td>
+<td style="text-align: right;">-0.92</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">26</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">Sedentary time</td>
-<td style="text-align: right;">-1.17</td>
-<td style="text-align: right;">-1.13</td>
-<td style="text-align: right;">33</td>
-<td style="text-align: right;">31</td>
+<td style="text-align: right;">-1.15</td>
+<td style="text-align: right;">-1.25</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">28</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Serum butyrylcarnitine</td>
+<td style="text-align: right;">-1.18</td>
+<td style="text-align: right;">-1.42</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">29</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Serum stearoylcarnitine</td>
-<td style="text-align: right;">-1.28</td>
-<td style="text-align: right;">-1.33</td>
-<td style="text-align: right;">34</td>
-<td style="text-align: right;">34</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Steps</td>
-<td style="text-align: right;">-1.44</td>
-<td style="text-align: right;">-1.00</td>
-<td style="text-align: right;">35</td>
+<td style="text-align: right;">-1.18</td>
+<td style="text-align: right;">-1.15</td>
 <td style="text-align: right;">30</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum lauroylcarnitine</td>
-<td style="text-align: right;">-1.57</td>
-<td style="text-align: right;">-0.72</td>
-<td style="text-align: right;">36</td>
 <td style="text-align: right;">27</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Serum linoleoylcarnitine</td>
-<td style="text-align: right;">-1.97</td>
-<td style="text-align: right;">-1.94</td>
-<td style="text-align: right;">37</td>
-<td style="text-align: right;">37</td>
+<td style="text-align: left;">Body cell mass</td>
+<td style="text-align: right;">-1.64</td>
+<td style="text-align: right;">-1.73</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">32</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Steps</td>
+<td style="text-align: right;">-1.70</td>
+<td style="text-align: right;">-1.50</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">30</td>
 </tr>
 </tbody>
 </table>
@@ -2509,120 +2547,65 @@ Table&nbsp;14: χ² − d.f. and rank of each term with the CMSI and with the in
 </figure>
 </div>
 </div>
-<p>The two outcomes correlate at ρ = 0.943. Without the BMI component the apparent rank correlation falls from 0.756 to 0.683 and R² from 0.442 to 0.345, so a sizeable part of the apparent fit is the prediction of BMI from body composition.</p>
+<p>The two outcomes correlate at ρ = 0.943. Without the BMI component the apparent rank correlation falls from 0.793 to 0.718 and R² from 0.498 to 0.398, so a sizeable part of the apparent fit is the prediction of BMI from body composition.</p>
 <ul>
-<li><strong>Body fat mass collapses</strong> from the top rank to near zero.</li>
-<li><strong>WHR holds</strong>: the metabolic part of adiposity is carried by fat distribution, not by fat mass.</li>
-<li><strong>The omics findings hold</strong>: Gln/Glu, oleoylcarnitine, hippurate, BCAA/AAA, 1,5-anhydroglucitol and bilirubin keep their χ² and rise in rank, as does HbA1c.</li>
-<li>RDW, PC 28:1, CRP, antihypertensive use and sleep lose part of their χ², so part of their association runs through BMI. HEI gains, consistent with its route through HDL and glucose (<a href="#sec-diet" class="quarto-xref">Section&nbsp;11</a>).</li>
+<li><strong>Body fat mass collapses</strong> from second place to near zero.</li>
+<li><strong>WHR holds.</strong> The metabolic part of adiposity is carried by fat distribution, not by fat mass.</li>
+<li><strong>Centre and the omics findings hold.</strong> Centre, LPE 16:0, Gln/Glu, PC 28:1, oleoylcarnitine, 1,5-anhydroglucitol, LPC 20:0 and vitamin D keep or gain χ², as does the stress index.</li>
+<li><strong>Partly through BMI.</strong> RDW, hippurate, HbA1c and sleep lose part of their χ², so part of their association runs through BMI.</li>
 </ul>
-<p>The device block’s increment and the top rank of body fat mass should therefore be read as partly measuring the overlap between predictors and the BMI component, not metabolic risk beyond BMI.</p>
+<p>The device block’s increment and the high rank of body fat mass should therefore be read as partly measuring the overlap between predictors and the BMI component, not metabolic risk beyond BMI.</p>
 </section>
 <section id="sec-diet" class="level1" data-number="11">
 <h1 data-number="11"><span class="header-section-number">11</span> The diet indices</h1>
-<p>In the model, the Healthy Eating Index (HEI) runs positive and the Dietary Inflammatory Index (DII) negative with the CMSI: a better reported diet goes with a worse metabolic profile. This section asks whether that is present without adjustment, which components carry it, and whether medication or the objective plant-food biomarker (hippurate) explain it.</p>
+<p>Earlier versions of the model used DII and HEI values that contained the errors described in <a href="#sec-methods" class="quarto-xref">Section&nbsp;2</a>. With those values both indices were selected and both ran against expectation: a more inflammatory or less healthy reported diet went with a <em>better</em> metabolic profile. This section compares those values with the rebuilt ones, examines whether the centres agree, and checks whether energy misreporting changes the picture.</p>
 <div class="cell">
-<div id="tbl-diet-rho" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<div id="tbl-diet-ba" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-diet-rho-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;15: Marginal Spearman correlations with cluster-bootstrap 95 % CIs (participants resampled, 2,000 resamples).
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-diet-ba-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;15: Spearman correlation of each index with the CMSI, for the values used up to the previous model and for the rebuilt values, on all model visits: marginal, and within centre (ranks residualised on centre). Cluster-bootstrap 95 % CIs (participants resampled, 2,000 resamples).
 </figcaption>
-<div aria-describedby="tbl-diet-rho-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="cell-output-display">
-<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
-<thead>
-<tr class="header">
-<th style="text-align: left;">Pair</th>
-<th style="text-align: left;">ρ (95 % CI)</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">HEI vs CMSI</td>
-<td style="text-align: left;">0.081 (-0.046 to 0.211)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">DII vs CMSI</td>
-<td style="text-align: left;">-0.135 (-0.274 to -0.004)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">HEI vs DII</td>
-<td style="text-align: left;">-0.323 (-0.445 to -0.188)</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-</figure>
-</div>
-</div>
-<div class="cell">
-<div id="tbl-diet-path" class="cell quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-diet-path-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;16: Coefficient of each index as covariates are added (unpenalised proportional-odds models, linear terms, cluster-robust SE). The last step adds the other index.
-</figcaption>
-<div aria-describedby="tbl-diet-path-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-diet-ba-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 42%">
-<col style="width: 19%">
-<col style="width: 8%">
-<col style="width: 20%">
-<col style="width: 8%">
+<col style="width: 6%">
+<col style="width: 34%">
+<col style="width: 29%">
+<col style="width: 29%">
 </colgroup>
 <thead>
 <tr class="header">
-<th style="text-align: left;">Step</th>
-<th style="text-align: left;">DII coef (SE)</th>
-<th style="text-align: right;">DII P</th>
-<th style="text-align: left;">HEI coef (SE)</th>
-<th style="text-align: right;">HEI P</th>
+<th style="text-align: left;">Index</th>
+<th style="text-align: left;">Version</th>
+<th style="text-align: left;">Marginal</th>
+<th style="text-align: left;">Within centre</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">Marginal</td>
-<td style="text-align: left;">-0.285 (0.145)</td>
-<td style="text-align: right;">0.0490</td>
-<td style="text-align: left;">0.0122 (0.0105)</td>
-<td style="text-align: right;">0.2458</td>
+<td style="text-align: left;">DII</td>
+<td style="text-align: left;">Used up to the previous model</td>
+<td style="text-align: left;">-0.135 (-0.274 to 0.004)</td>
+<td style="text-align: left;">-0.083 (-0.221 to 0.057)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">+ age, sex</td>
-<td style="text-align: left;">-0.331 (0.145)</td>
-<td style="text-align: right;">0.0219</td>
-<td style="text-align: left;">0.0186 (0.0108)</td>
-<td style="text-align: right;">0.0839</td>
+<td style="text-align: left;">DII</td>
+<td style="text-align: left;">Rebuilt (this model)</td>
+<td style="text-align: left;">-0.003 (-0.149 to 0.130)</td>
+<td style="text-align: left;">0.050 (-0.090 to 0.188)</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">+ adiposity (body fat mass, WHR)</td>
-<td style="text-align: left;">-0.409 (0.148)</td>
-<td style="text-align: right;">0.0055</td>
-<td style="text-align: left;">0.0194 (0.0105)</td>
-<td style="text-align: right;">0.0642</td>
+<td style="text-align: left;">HEI</td>
+<td style="text-align: left;">Used up to the previous model</td>
+<td style="text-align: left;">0.081 (-0.044 to 0.201)</td>
+<td style="text-align: left;">0.066 (-0.048 to 0.187)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">+ HbA1c</td>
-<td style="text-align: left;">-0.411 (0.146)</td>
-<td style="text-align: right;">0.0049</td>
-<td style="text-align: left;">0.0135 (0.0104)</td>
-<td style="text-align: right;">0.1929</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">+ medications</td>
-<td style="text-align: left;">-0.362 (0.156)</td>
-<td style="text-align: right;">0.0201</td>
-<td style="text-align: left;">0.0139 (0.0112)</td>
-<td style="text-align: right;">0.2146</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">+ other index</td>
-<td style="text-align: left;">-0.345 (0.154)</td>
-<td style="text-align: right;">0.0256</td>
-<td style="text-align: left;">0.0060 (0.0114)</td>
-<td style="text-align: right;">0.5949</td>
+<td style="text-align: left;">HEI</td>
+<td style="text-align: left;">Rebuilt (this model)</td>
+<td style="text-align: left;">-0.036 (-0.168 to 0.099)</td>
+<td style="text-align: left;">-0.067 (-0.205 to 0.073)</td>
 </tr>
 </tbody>
 </table>
@@ -2632,58 +2615,72 @@ Table&nbsp;16: Coefficient of each index as covariates are added (unpenalised pr
 </div>
 </div>
 <div class="cell">
-<div id="tbl-diet-comp" class="cell quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-diet-comp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;17: Which components carry each index’s association with the CMSI: exact shares of the covariance with log CMSI, and Spearman ρ with each component score (cluster-bootstrap 95 % CI).
+<div class="cell-output-display">
+<div id="fig-diet-centre" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-diet-centre-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="cmsi_prediction_model_files/figure-html/fig-diet-centre-1.png" class="img-fluid figure-img" width="960">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-diet-centre-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;18: Spearman correlation of each index with the CMSI within each centre, with 95 % cluster-bootstrap intervals; top row of each panel: the within-centre correlation on all visits. Interaction P: index × centre in a proportional-odds model, cluster-robust Wald test (4 d.f.).
 </figcaption>
-<div aria-describedby="tbl-diet-comp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-diet-misrep" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-diet-misrep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;16: Rebuilt indices against the CMSI within centre, on visits with a diary: all diaries and plausible energy reporters only (Goldberg cut-offs for one person, PAL 1.55, BMR from fat-free mass), each also adjusted for log energy intake / BMR. Cluster-bootstrap 95 % CIs.
+</figcaption>
+<div aria-describedby="tbl-diet-misrep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 15%">
-<col style="width: 15%">
-<col style="width: 28%">
-<col style="width: 15%">
-<col style="width: 26%">
+<col style="width: 7%">
+<col style="width: 25%">
+<col style="width: 5%">
+<col style="width: 31%">
+<col style="width: 31%">
 </colgroup>
 <thead>
 <tr class="header">
-<th style="text-align: left;">Component</th>
-<th style="text-align: right;">DII share (%)</th>
-<th style="text-align: left;">DII ρ (95 % CI)</th>
-<th style="text-align: right;">HEI share (%)</th>
-<th style="text-align: left;">HEI ρ (95 % CI)</th>
+<th style="text-align: left;">Index</th>
+<th style="text-align: left;">Rows</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: left;">Within centre</th>
+<th style="text-align: left;">+ log EI/BMR</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">BMI</td>
-<td style="text-align: right;">6.9</td>
-<td style="text-align: left;">-0.069 (-0.201 to 0.056)</td>
-<td style="text-align: right;">-10.2</td>
-<td style="text-align: left;">0.011 (-0.127 to 0.143)</td>
+<td style="text-align: left;">DII</td>
+<td style="text-align: left;">All diaries</td>
+<td style="text-align: right;">254</td>
+<td style="text-align: left;">0.061 (-0.093 to 0.187)</td>
+<td style="text-align: left;">-0.045 (-0.193 to 0.095)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Triglycerides</td>
-<td style="text-align: right;">51.2</td>
-<td style="text-align: left;">-0.186 (-0.322 to -0.050)</td>
-<td style="text-align: right;">9.0</td>
-<td style="text-align: left;">0.015 (-0.103 to 0.153)</td>
+<td style="text-align: left;">DII</td>
+<td style="text-align: left;">Plausible reporters</td>
+<td style="text-align: right;">156</td>
+<td style="text-align: left;">-0.138 (-0.307 to 0.031)</td>
+<td style="text-align: left;">-0.133 (-0.313 to 0.036)</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">HDL</td>
-<td style="text-align: right;">36.0</td>
-<td style="text-align: left;">-0.075 (-0.204 to 0.063)</td>
-<td style="text-align: right;">77.2</td>
-<td style="text-align: left;">0.084 (-0.041 to 0.206)</td>
+<td style="text-align: left;">HEI</td>
+<td style="text-align: left;">All diaries</td>
+<td style="text-align: right;">254</td>
+<td style="text-align: left;">-0.087 (-0.230 to 0.061)</td>
+<td style="text-align: left;">-0.095 (-0.229 to 0.056)</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">Glucose</td>
-<td style="text-align: right;">6.0</td>
-<td style="text-align: left;">-0.027 (-0.170 to 0.111)</td>
-<td style="text-align: right;">24.0</td>
-<td style="text-align: left;">0.128 (-0.009 to 0.257)</td>
+<td style="text-align: left;">HEI</td>
+<td style="text-align: left;">Plausible reporters</td>
+<td style="text-align: right;">156</td>
+<td style="text-align: left;">-0.076 (-0.250 to 0.115)</td>
+<td style="text-align: left;">-0.068 (-0.230 to 0.114)</td>
 </tr>
 </tbody>
 </table>
@@ -2693,40 +2690,52 @@ Table&nbsp;17: Which components carry each index’s association with the CMSI: 
 </div>
 </div>
 <div class="cell">
-<div id="tbl-diet-other" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<div id="tbl-misrep-site" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-diet-other-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;18: Partial Spearman correlation of each index with the CMSI given the other index, and correlations with urinary hippurate (measured values only); cluster-bootstrap 95 % CIs.
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-misrep-site-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;17: Energy-reporting status by centre (visits with a diary).
 </figcaption>
-<div aria-describedby="tbl-diet-other-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-misrep-site-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="do-not-create-environment cell caption-top table table-sm table-striped small">
 <thead>
 <tr class="header">
-<th style="text-align: left;">Correlation</th>
-<th style="text-align: left;">ρ (95 % CI)</th>
+<th style="text-align: left;">site</th>
+<th style="text-align: right;">over</th>
+<th style="text-align: right;">plausible</th>
+<th style="text-align: right;">under</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">HEI vs CMSI, given DII</td>
-<td style="text-align: left;">0.040 (-0.088 to 0.167)</td>
+<td style="text-align: left;">AUTH</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">30</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">DII vs CMSI, given HEI</td>
-<td style="text-align: left;">-0.116 (-0.248 to 0.013)</td>
+<td style="text-align: left;">CBG</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">14</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">HEI vs hippurate (n = 266)</td>
-<td style="text-align: left;">0.132 (-0.005 to 0.258)</td>
+<td style="text-align: left;">CORK</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">36</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;">DII vs hippurate (n = 266)</td>
-<td style="text-align: left;">-0.033 (-0.160 to 0.089)</td>
+<td style="text-align: left;">ICL</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">7</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">CMSI vs hippurate (n = 266)</td>
-<td style="text-align: left;">-0.223 (-0.343 to -0.088)</td>
+<td style="text-align: left;">UVEG</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">10</td>
 </tr>
 </tbody>
 </table>
@@ -2736,21 +2745,242 @@ Table&nbsp;18: Partial Spearman correlation of each index with the CMSI given th
 </div>
 </div>
 <ul>
-<li><strong>The reversal is in the raw data and is carried by DII.</strong> DII correlates negatively with the CMSI without adjustment, and its coefficient grows with adjustment and never changes sign. HEI is weakly positive and adds nothing once DII is known; HEI and DII correlate negatively, as they should.</li>
-<li><strong>It runs through the lipid components.</strong> Triglycerides carry about half of the DII–CMSI covariance and HDL about a third; BMI and glucose carry little. A higher DII goes with lower triglycerides and higher HDL.</li>
-<li><strong>Neither adiposity nor medication explains it.</strong> Adjusting for body fat mass and WHR strengthens the DII coefficient, which argues against obesity-linked under-reporting; adding medication use attenuates it by about 12 %.</li>
-<li><strong>The self-reported indices barely track hippurate</strong>, the objective plant-food biomarker, while hippurate itself relates to the CMSI in the expected direction.</li>
-<li><strong>Interpretation.</strong> In the DII, fat is scored more pro-inflammatory than carbohydrate and fibre strongly anti-inflammatory, while replacing carbohydrate with fat lowers triglycerides and raises HDL in feeding trials (Mensink 2003). A higher-fat, lower-carbohydrate diet would therefore raise the DII and improve the two lipid components that dominate the CMSI. This is a hypothesis; macronutrient intakes would be needed to test it. The diet block contributes to prediction and is not interpreted causally.</li>
+<li><strong>The earlier association was an artefact of the diet data.</strong> The values used up to the previous model correlate negatively with the CMSI (DII) or positively (HEI). The rebuilt indices correlate with it at about zero, marginally and within centre (<a href="#tbl-diet-ba" class="quarto-xref">Table&nbsp;15</a>).
+<ul>
+<li>The rebuilt and earlier values agree only moderately (ρ 0.61 for DII, 0.43 for HEI).</li>
+<li>The rebuilt indices correlate with each other at -0.41.</li>
+</ul></li>
+<li><strong>The rebuilt HEI is more valid.</strong> It tracks reported fruit and vegetable intake and urinary hippurate, the objective plant-food marker, better than the earlier HEI.</li>
+<li><strong>Neither index is selected.</strong> In the bootstrap, each is selected in about 20 % of replicates.</li>
+<li><strong>The centres agree</strong> (<a href="#fig-diet-centre" class="quarto-xref">Figure&nbsp;18</a>).
+<ul>
+<li>For HEI, and for DII before the rebuild, there is no evidence of heterogeneity.</li>
+<li>For the rebuilt DII, the interaction P is 0.041. This is driven by one positive (CBG) and one negative (UVEG) centre, each with 30–50 visits. Over four interaction tests, and with about one of twenty per-centre intervals expected to exclude zero by chance, this is weak evidence and is not interpreted.</li>
+</ul></li>
+<li><strong>Energy misreporting is common but does not change the conclusion</strong> (<a href="#tbl-diet-misrep" class="quarto-xref">Table&nbsp;16</a>).
+<ul>
+<li>97 of 254 diaries fall below the Goldberg cut-off, more often at AUTH, CBG and Cork (<a href="#tbl-misrep-site" class="quarto-xref">Table&nbsp;17</a>).</li>
+<li>Among plausible reporters the HEI estimate is unchanged.</li>
+<li>The DII estimate moves negative, but its interval includes zero.</li>
+<li>Under-reporting falls with adiposity, as expected.</li>
+</ul></li>
+<li><strong>Interpretation.</strong> With correctly built indices, self-reported diet quality and inflammatory potential carry no association with the CMSI in this cohort, and add nothing to its prediction. Hippurate, a urinary measurement, is unaffected by the rebuild and remains inversely associated with the index.</li>
 </ul>
 </section>
-<section id="sec-acyl" class="level1" data-number="12">
-<h1 data-number="12"><span class="header-section-number">12</span> Acylcarnitines</h1>
-<p>All eight acylcarnitines left after redundancy reduction pass the screen, but most add almost nothing in the final model.</p>
+<section id="sec-centre" class="level1" data-number="12">
+<h1 data-number="12"><span class="header-section-number">12</span> Centre and age</h1>
+<p>Centre is forced into the model. It is the fourth-ranked term (<a href="#tbl-terms" class="quarto-xref">Table&nbsp;7</a>), mainly because the AUTH participants have a lower index than those of the other four centres at the same values of the other predictors (<a href="#fig-pe-base" class="quarto-xref">Figure&nbsp;10</a>).</p>
+<p>Older age goes with a lower CMSI, marginally and, more so, within centre. A higher index might be expected with age, so this section asks where the inverse association comes from.</p>
+<div class="cell">
+<div id="tbl-age-cor" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-age-cor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;18: Spearman correlation of age with the CMSI (all visits, by sex, within each centre), with each CMSI component (within centre), and with adiposity and HbA1c.
+</figcaption>
+<div aria-describedby="tbl-age-cor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">What</th>
+<th style="text-align: left;">Rows</th>
+<th style="text-align: right;">rho</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">all visits</td>
+<td style="text-align: right;">-0.107</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">all visits, within centre</td>
+<td style="text-align: right;">-0.184</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">women</td>
+<td style="text-align: right;">-0.078</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">men</td>
+<td style="text-align: right;">-0.188</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">centre AUTH</td>
+<td style="text-align: right;">-0.083</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">centre CBG</td>
+<td style="text-align: right;">-0.255</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">centre CORK</td>
+<td style="text-align: right;">-0.213</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">centre ICL</td>
+<td style="text-align: right;">-0.100</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CMSI</td>
+<td style="text-align: left;">centre UVEG</td>
+<td style="text-align: right;">-0.148</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BMI component</td>
+<td style="text-align: left;">within centre</td>
+<td style="text-align: right;">-0.130</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Triglyceride component</td>
+<td style="text-align: left;">within centre</td>
+<td style="text-align: right;">-0.117</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">HDL component</td>
+<td style="text-align: left;">within centre</td>
+<td style="text-align: right;">-0.151</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Glucose component</td>
+<td style="text-align: left;">within centre</td>
+<td style="text-align: right;">0.030</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Body fat mass</td>
+<td style="text-align: left;">all visits</td>
+<td style="text-align: right;">-0.087</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">WHR</td>
+<td style="text-align: left;">all visits</td>
+<td style="text-align: right;">-0.045</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">HbA1c</td>
+<td style="text-align: left;">all visits</td>
+<td style="text-align: right;">0.234</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-age-rho" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-age-rho-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;19: Age against the CMSI within centre, in all visits and in visits without and with any recorded medication (Spearman ρ, cluster-bootstrap 95 % CI).
+</figcaption>
+<div aria-describedby="tbl-age-rho-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Rows</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: left;">ρ (95 % CI)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">all visits</td>
+<td style="text-align: right;">271</td>
+<td style="text-align: left;">-0.184 (-0.333 to -0.021)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">no medication</td>
+<td style="text-align: right;">176</td>
+<td style="text-align: left;">-0.144 (-0.326 to 0.066)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">any medication</td>
+<td style="text-align: right;">95</td>
+<td style="text-align: left;">-0.272 (-0.522 to 0.021)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div id="tbl-age-or" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-age-or-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;20: Odds ratio for a higher CMSI per 10 years of age (unpenalised proportional-odds models, cluster-robust), with three adjustment sets.
+</figcaption>
+<div aria-describedby="tbl-age-or-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Adjusted for</th>
+<th style="text-align: left;">OR per 10 years (95 % CI)</th>
+<th style="text-align: right;">P</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">sex, centre</td>
+<td style="text-align: left;">0.76 (0.57–1.03)</td>
+<td style="text-align: right;">0.0788</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">+ medication</td>
+<td style="text-align: left;">0.69 (0.50–0.96)</td>
+<td style="text-align: right;">0.0263</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">+ body fat mass, WHR, HbA1c</td>
+<td style="text-align: left;">0.64 (0.47–0.86)</td>
+<td style="text-align: right;">0.0028</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<ul>
+<li><strong>Not a centre artefact.</strong> The inverse association is present in every centre (<a href="#tbl-age-cor" class="quarto-xref">Table&nbsp;18</a>).</li>
+<li><strong>It runs through the BMI, triglyceride and HDL components.</strong> The glucose component does not fall with age, and HbA1c rises with age as expected.</li>
+<li><strong>Treatment does not explain it</strong> (<a href="#tbl-age-rho" class="quarto-xref">Table&nbsp;19</a>, <a href="#tbl-age-or" class="quarto-xref">Table&nbsp;20</a>).
+<ul>
+<li>The association is present in participants without recorded medication.</li>
+<li>Age and medication do not interact (P = 0.62).</li>
+<li>Adjusting for medication moves the age odds ratio <em>away</em> from 1. Medicated participants are older and have a higher index, so medication marks risk rather than lowering the index.</li>
+<li>Blood pressure is not a CMSI component.</li>
+<li>Glucose-lowering drugs were not recorded, but glucose does not carry the age effect.</li>
+</ul></li>
+<li><strong>The model’s age effect is larger than the unadjusted one</strong> because HbA1c and medication rise with age and go with a higher index; conditioning on them pushes the age coefficient down.</li>
+<li><strong>The most likely explanation is selection at recruitment,</strong> which the data cannot separate from a real effect. Two candidates:
+<ul>
+<li>inclusion on overweight or a risk profile admits younger participants only if they are more adipose and dyslipidaemic;</li>
+<li>older volunteers for a diet study are a health-conscious group.</li>
+</ul></li>
+<li><strong>Age is therefore reported</strong> as a property of this cohort, not as a protective effect.</li>
+</ul>
+</section>
+<section id="sec-acyl" class="level1" data-number="13">
+<h1 data-number="13"><span class="header-section-number">13</span> Acylcarnitines</h1>
+<p>6 of the 8 acylcarnitines left after redundancy reduction pass the screen, but most add little in the final model.</p>
 <div class="cell">
 <div id="tbl-acyl-screen" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-acyl-screen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;19: Full-data acylcarnitine screen: each candidate tested alone, adjusted for the base terms and the survivors of earlier blocks; BH q within the block (threshold 0.2).
+Table&nbsp;21: Full-data acylcarnitine screen: each candidate tested alone, adjusted for the base terms and the survivors of earlier blocks; BH q within the block (threshold 0.2).
 </figcaption>
 <div aria-describedby="tbl-acyl-screen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -2767,59 +2997,59 @@ Table&nbsp;19: Full-data acylcarnitine screen: each candidate tested alone, adju
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">Serum acetylcarnitine</td>
-<td style="text-align: right;">-0.73</td>
-<td style="text-align: right;">0.0001</td>
-<td style="text-align: right;">0.0012</td>
+<td style="text-align: right;">-0.72</td>
+<td style="text-align: right;">0.0014</td>
+<td style="text-align: right;">0.0112</td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Serum oleoylcarnitine</td>
-<td style="text-align: right;">-0.87</td>
-<td style="text-align: right;">0.0004</td>
-<td style="text-align: right;">0.0015</td>
+<td style="text-align: right;">-0.70</td>
+<td style="text-align: right;">0.0047</td>
+<td style="text-align: right;">0.0186</td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Serum valerylcarnitine</td>
-<td style="text-align: right;">-0.40</td>
-<td style="text-align: right;">0.0210</td>
-<td style="text-align: right;">0.0559</td>
-<td style="text-align: left;">yes</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum butyrylcarnitine</td>
-<td style="text-align: right;">-0.30</td>
-<td style="text-align: right;">0.0442</td>
-<td style="text-align: right;">0.0748</td>
-<td style="text-align: left;">yes</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Serum propionylcarnitine</td>
 <td style="text-align: right;">-0.44</td>
-<td style="text-align: right;">0.0496</td>
-<td style="text-align: right;">0.0748</td>
+<td style="text-align: right;">0.0126</td>
+<td style="text-align: right;">0.0337</td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Serum stearoylcarnitine</td>
-<td style="text-align: right;">-0.22</td>
-<td style="text-align: right;">0.0561</td>
-<td style="text-align: right;">0.0748</td>
+<td style="text-align: right;">-0.23</td>
+<td style="text-align: right;">0.0535</td>
+<td style="text-align: right;">0.1069</td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;">Serum linoleoylcarnitine</td>
-<td style="text-align: right;">-0.31</td>
-<td style="text-align: right;">0.1210</td>
-<td style="text-align: right;">0.1383</td>
+<td style="text-align: left;">Serum propionylcarnitine</td>
+<td style="text-align: right;">-0.41</td>
+<td style="text-align: right;">0.0836</td>
+<td style="text-align: right;">0.1338</td>
 <td style="text-align: left;">yes</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">Serum butyrylcarnitine</td>
+<td style="text-align: right;">-0.26</td>
+<td style="text-align: right;">0.1024</td>
+<td style="text-align: right;">0.1365</td>
+<td style="text-align: left;">yes</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">Serum lauroylcarnitine</td>
 <td style="text-align: right;">-0.14</td>
-<td style="text-align: right;">0.1603</td>
-<td style="text-align: right;">0.1603</td>
-<td style="text-align: left;">yes</td>
+<td style="text-align: right;">0.2054</td>
+<td style="text-align: right;">0.2348</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Serum linoleoylcarnitine</td>
+<td style="text-align: right;">-0.20</td>
+<td style="text-align: right;">0.3349</td>
+<td style="text-align: right;">0.3349</td>
+<td style="text-align: left;"></td>
 </tr>
 </tbody>
 </table>
@@ -2829,20 +3059,154 @@ Table&nbsp;19: Full-data acylcarnitine screen: each candidate tested alone, adju
 </div>
 </div>
 <ul>
-<li><strong>Why all eight pass.</strong> The screen tests each candidate on its own. The acylcarnitines form three correlated groups (acetyl with oleoyl; short-chain C3–C5; long-chain), and each weak member, tested alone, carries part of the shared signal. Two pass at q &lt; 0.05, six at q &lt; 0.1 and all eight at the lenient within-block threshold of 0.2.</li>
-<li><strong>Only acetyl- and oleoylcarnitine carry signal in the model.</strong> Jointly they give the χ² in <a href="#tbl-pooled" class="quarto-xref">Table&nbsp;8</a>; the other six, jointly and given the pair, add nothing. The test of all eight is larger than the two subset tests combined because it also counts the signal the pair and the six share, which neither subset shows with the other held fixed; it is not a measure of the acylcarnitine effect.</li>
-<li>In the bootstrap, resamples select about three or four acylcarnitines on average, and only acetyl- and oleoylcarnitine are reproducible. The block’s corrected increment is about 0.03.</li>
-<li>All eight associate inversely with the index. The protective association of acetyl- and oleoylcarnitine is confined to the upper part of their distributions (<a href="#fig-pe-acylcar" class="quarto-xref">Figure&nbsp;17</a>).</li>
+<li><strong>Why so many pass.</strong> The screen tests each candidate on its own. The acylcarnitines form three correlated groups (acetyl with oleoyl; short-chain C3–C5; long-chain), and each weak member, tested alone, carries part of the shared signal past the lenient within-block threshold of 0.2.</li>
+<li><strong>The pair carries the signal.</strong> Acetyl- and oleoylcarnitine jointly give χ² = 17.1 on 4 d.f. Given the pair, the others selected give χ² = 12.2 on 8 d.f. (P = 0.142).
+<ul>
+<li>The test of all selected acylcarnitines is larger than the two subset tests combined, because it also counts the signal the pair and the others share.</li>
+<li>It is therefore not a measure of the acylcarnitine effect.</li>
+</ul></li>
+<li><strong>Reproducibility.</strong> In the bootstrap, resamples select about three acylcarnitines on average. Acetyl- and oleoylcarnitine are the most often selected (57 and 53 %). The block’s corrected increment is 0.021.</li>
+<li><strong>Direction.</strong> All selected acylcarnitines associate inversely with the index, or not at all.</li>
 </ul>
 </section>
-<section id="sec-icc" class="level1" data-number="13">
-<h1 data-number="13"><span class="header-section-number">13</span> Visit-to-visit reproducibility</h1>
+<section id="sec-lipclass" class="level1" data-number="14">
+<h1 data-number="14"><span class="header-section-number">14</span> Lipid classes</h1>
+<p>The bootstrap selects lipid species from correlated families, and the species selected changes between replicates. For each lipid class, the table compares the share of replicates selecting at least one species of the class with the selection frequency of the class’s most stable single species.</p>
+<div class="cell">
+<div id="tbl-lipclass" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-lipclass-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;22: Lipid classes in the bootstrap: share of the 400 replicates selecting at least one species of the class, mean number selected per replicate, and the most stable single species.
+</figcaption>
+<div aria-describedby="tbl-lipclass-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="do-not-create-environment cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 15%">
+<col style="width: 22%">
+<col style="width: 12%">
+<col style="width: 18%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Class</th>
+<th style="text-align: right;">Species screened</th>
+<th style="text-align: right;">Any species selected (%)</th>
+<th style="text-align: right;">Mean selected</th>
+<th style="text-align: left;">Most stable species</th>
+<th style="text-align: right;">Its frequency (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">LPC</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">89.5</td>
+<td style="text-align: right;">1.61</td>
+<td style="text-align: left;">Serum LPC20:0</td>
+<td style="text-align: right;">82.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PC</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">69.8</td>
+<td style="text-align: right;">1.40</td>
+<td style="text-align: left;">Serum PC28:1</td>
+<td style="text-align: right;">55.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">LPE</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">63.0</td>
+<td style="text-align: right;">0.93</td>
+<td style="text-align: left;">Serum LPE18:1</td>
+<td style="text-align: right;">41.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CAR (lipid panel)</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">51.0</td>
+<td style="text-align: right;">0.74</td>
+<td style="text-align: left;">Serum CAR9:0</td>
+<td style="text-align: right;">32.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">FA</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">47.8</td>
+<td style="text-align: right;">0.56</td>
+<td style="text-align: left;">Serum FA22:5</td>
+<td style="text-align: right;">24.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SM</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">35.8</td>
+<td style="text-align: right;">0.40</td>
+<td style="text-align: left;">Serum SM d18:1/12:0</td>
+<td style="text-align: right;">29.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">LPI</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">14.5</td>
+<td style="text-align: right;">0.15</td>
+<td style="text-align: left;">Serum LPI18:2/0:0</td>
+<td style="text-align: right;">14.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PC O-</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">12.8</td>
+<td style="text-align: right;">0.13</td>
+<td style="text-align: left;">Serum PC O-24:3</td>
+<td style="text-align: right;">12.8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Cer</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">7.5</td>
+<td style="text-align: right;">0.07</td>
+<td style="text-align: left;">Serum Cer d18:0/23:0</td>
+<td style="text-align: right;">4.8</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-lipclass" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-lipclass-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="cmsi_prediction_model_files/figure-html/fig-lipclass-1.png" class="img-fluid figure-img" width="816">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-lipclass-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;19: Lipid classes selected in at least 5 % of replicates: share of replicates selecting any species of the class against the most stable single species. A class share well above its best species means the class signal is stable while the species carrying it varies.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li><strong>LPC and PC: the signal is tied to one species.</strong> LPC 20:0 and PC 28:1 carry most of their class’s selection frequency.</li>
+<li><strong>LPE: a class-level signal carried by changing species.</strong> At least one LPE is selected in 63 % of replicates, but no single LPE in more than about 40 %. LPE 16:0, the full-data term, is selected in only 24 %; the other non-ether LPEs correlate strongly with it. <strong>LPE is therefore reported at class level.</strong> It is the one lipid class associated with a <em>higher</em> index.</li>
+<li><strong>What this does not settle.</strong> Class-level stability does not resolve the data-quality question of <a href="#sec-lipqc" class="quarto-xref">Section&nbsp;16</a>. These are polar species with no clinical counterpart to check against.</li>
+</ul>
+</section>
+<section id="sec-icc" class="level1" data-number="15">
+<h1 data-number="15"><span class="header-section-number">15</span> Visit-to-visit reproducibility</h1>
 <p>A measurement that varies widely within a person between visits is a noisy proxy for that person’s usual level, which attenuates its associations.</p>
 <div class="cell">
 <div id="tbl-icc" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-icc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;20: One-way intraclass correlation between the two visits (participants with both visits), on the scale used by the model (log2 for omics).
+Table&nbsp;23: One-way intraclass correlation between the two visits (participants with both visits), on the scale used by the model (log2 for omics).
 </figcaption>
 <div aria-describedby="tbl-icc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -2875,40 +3239,40 @@ Table&nbsp;20: One-way intraclass correlation between the two visits (participan
 <td style="text-align: right;">0.74</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">ALT / AST</td>
+<td style="text-align: right;">0.73</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">Stress index</td>
 <td style="text-align: right;">0.69</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Serum glutamine / glutamic acid</td>
 <td style="text-align: right;">0.66</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Serum BCAA / AAA</td>
 <td style="text-align: right;">0.61</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Urinary hippuric acid</td>
 <td style="text-align: right;">0.60</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">Total bilirubin</td>
 <td style="text-align: right;">0.55</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">Fatigue index</td>
 <td style="text-align: right;">0.53</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">HbA1c</td>
 <td style="text-align: right;">0.41</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">25-hydroxyvitamin D3</td>
 <td style="text-align: right;">0.28</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Serum LPE O-18:1/0:0 | LPE P-18:0/0:0</td>
-<td style="text-align: right;">0.21</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Serum LPC20:0</td>
@@ -2918,6 +3282,10 @@ Table&nbsp;20: One-way intraclass correlation between the two visits (participan
 <td style="text-align: left;">Serum PC28:1</td>
 <td style="text-align: right;">0.15</td>
 </tr>
+<tr class="odd">
+<td style="text-align: left;">Serum LPE16:0/0:0</td>
+<td style="text-align: right;">-0.08</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -2925,31 +3293,50 @@ Table&nbsp;20: One-way intraclass correlation between the two visits (participan
 </figure>
 </div>
 </div>
-<p>The amino-acid, sugar and acylcarnitine measures are about as reproducible between visits as the clinical measures. Hippurate is moderately reproducible on the log scale. HbA1c’s lower value reflects its narrow range in this cohort, and vitamin D’s fits seasonal change between visits. The three selected lipid species are the least reproducible terms in the model.</p>
+<ul>
+<li><strong>Omics panels.</strong> The amino-acid, sugar and acylcarnitine measures are about as reproducible between visits as the clinical measures. Hippurate is moderately reproducible on the log scale.</li>
+<li><strong>HbA1c and vitamin D.</strong> HbA1c’s lower value reflects its narrow range in this cohort; vitamin D’s fits seasonal change between visits.</li>
+<li><strong>The three selected lipid species</strong> (ICC: LPC 20:0 0.20, PC 28:1 0.15, LPE 16:0 -0.08) are among the least reproducible terms in the model.</li>
+</ul>
 </section>
-<section id="sec-lipqc" class="level1" data-number="14">
-<h1 data-number="14"><span class="header-section-number">14</span> Lipidomics data quality</h1>
+<section id="sec-lipqc" class="level1" data-number="16">
+<h1 data-number="16"><span class="header-section-number">16</span> Lipidomics data quality</h1>
 <p>The serum lipidomics panel was checked against the clinical lipid assays and for within-person agreement between visits.</p>
 <ul>
-<li>The summed peak areas of the triglyceride species correlate with clinical triglycerides at only ρ 0.16, and the summed cholesteryl esters with total cholesterol at 0.15. The abundant TG species, which make up most of serum triglyceride, do no better than minor ones.</li>
-<li>The within-person agreement of the TG sum between visits is about zero (ICC −0.11), against 0.76 for clinical triglycerides. A low-signal group of about 20 samples does not explain this.</li>
-<li>The triglyceride, diacylglycerol and cholesteryl-ester species were therefore excluded from the candidates. None of them was in the model, and the selected polar lipids did not change with their exclusion.</li>
-<li>The polar classes (PC, SM, LPC, LPE) have no clinical counterpart to check against. The three selected species have ICCs of 0.14–0.36 (<a href="#tbl-icc" class="quarto-xref">Table&nbsp;20</a>). Confirmation of sample handling and normalisation has been requested from the laboratory.</li>
+<li><strong>Neutral lipids do not track the clinical assays.</strong> The summed peak areas of the triglyceride species correlate with clinical triglycerides at only ρ 0.16, and the summed cholesteryl esters with total cholesterol at 0.15. The abundant TG species, which make up most of serum triglyceride, do no better than minor ones.</li>
+<li><strong>They are not person-specific.</strong> The within-person agreement of the TG sum between visits is about zero (ICC −0.11), against 0.76 for clinical triglycerides. A low-signal group of about 20 samples does not explain this.</li>
+<li><strong>Exclusion.</strong> The triglyceride, diacylglycerol and cholesteryl-ester species were therefore excluded from the candidates. None of them had been selected, and the selected polar lipids did not change with their exclusion.</li>
+<li><strong>Polar classes.</strong> PC, SM, LPC and LPE have no clinical counterpart to check against. The three selected species are weakly reproducible (<a href="#tbl-icc" class="quarto-xref">Table&nbsp;23</a>). Confirmation of sample handling and normalisation has been requested from the laboratory.</li>
 </ul>
-<p>Until that is resolved, the three lipid terms (LPC 20:0, PC 28:1, LPE O-18:1/P-18:0) are reported with this caveat. The lipid block adds 0.004 to the corrected ρ, so the model’s performance does not depend on them.</p>
+<p><strong>Until that is resolved, the lipid terms are reported with this caveat.</strong> The lipid block adds 0.040 to the corrected ρ, the largest omics increment in this model. Performance therefore depends partly on these species, and their high rank (<a href="#tbl-terms" class="quarto-xref">Table&nbsp;7</a>) should not be over-read.</p>
 </section>
-<section id="sec-summary" class="level1" data-number="15">
-<h1 data-number="15"><span class="header-section-number">15</span> Summary</h1>
+<section id="sec-summary" class="level1" data-number="17">
+<h1 data-number="17"><span class="header-section-number">17</span> Summary</h1>
 <ul>
-<li><strong>Performance.</strong> The model ranks participants by metabolic severity with an optimism-corrected ρ of 0.646 and is well calibrated (slope 0.96, intercept -0.014); the calibration curve has no significant nonlinearity.</li>
-<li><strong>Routine versus omics.</strong> Routine data (activity, diet, medication, device and biochemistry) reach ρ = 0.564; the omics blocks add 0.083, from the amino acids and sugars (Gln/Glu, 1,5-anhydroglucitol, BCAA/AAA), acetyl- and oleoylcarnitine, and urinary hippurate. HILIC adds nothing; lipids almost nothing.</li>
-<li><strong>Adiposity.</strong> The top-ranked term, body fat mass, is mostly the index predicting its own BMI component. WHR is the adiposity measure that carries information beyond BMI, and it keeps its rank with the BMI component removed. Lean mass carries no metabolic signal.</li>
+<li><strong>Performance.</strong> The model ranks participants by metabolic severity with an optimism-corrected ρ of 0.680 (R² 0.439). It is well calibrated: ordinal slope 1.00; calibration slope 0.95 and intercept -0.021 at the median; the calibration curve follows the diagonal across the range.</li>
+<li><strong>Centre</strong> is forced into the model and carries most of the base block’s information; AUTH participants have a lower index.</li>
+<li><strong>Routine versus omics.</strong> Routine data (activity, device and biochemistry, with the base block) reach ρ = 0.571. The omics blocks add 0.109, from:
+<ul>
+<li>the amino acids and sugars (Gln/Glu, 1,5-anhydroglucitol, BCAA/AAA);</li>
+<li>acetyl- and oleoylcarnitine;</li>
+<li>urinary hippurate;</li>
+<li>three polar lipid species (LPC 20:0, PC 28:1, LPE 16:0).</li>
+</ul>
+HILIC adds nothing.</li>
+<li><strong>Adiposity.</strong> Body fat mass is mostly the index predicting its own BMI component. WHR is the adiposity measure that carries information beyond BMI, and it keeps its rank with the BMI component removed. Lean mass carries no metabolic signal.</li>
 <li><strong>Sex</strong> is not a predictor once the HDL component uses sex-specific thresholds.</li>
-<li><strong>Thresholds.</strong> HbA1c (above about 5.4 %) and BCAA/AAA (above about 2.4) act only in the upper part of their ranges; acetyl- and oleoylcarnitine are protective only above their lower quartiles.</li>
-<li><strong>Inverse associations</strong> with the index: hippurate (dose–response over its whole range), Gln/Glu, 1,5-anhydroglucitol, bilirubin, vitamin D and device-measured sleep.</li>
-<li><strong>Diet.</strong> The reported diet indices run against expectation, carried by DII through the lipid components; this is an association useful for prediction, not a protective effect of an inflammatory diet.</li>
-<li><strong>Unexplained.</strong> Positive associations of albumin and sodium, each consistent with its marginal association and not driven by any single covariate.</li>
-<li><strong>Data quality.</strong> The neutral-lipid classes were excluded; the selected polar lipids carry a caveat pending the laboratory’s confirmation.</li>
+<li><strong>Thresholds.</strong> HbA1c (above about 5.4 %) and BCAA/AAA (above about 2.4) act mainly in the upper part of their ranges.</li>
+<li><strong>Inverse associations with the index:</strong>
+<ul>
+<li>hippurate (dose–response over its whole range);</li>
+<li>Gln/Glu, 1,5-anhydroglucitol, bilirubin, vitamin D;</li>
+<li>device-measured sleep;</li>
+<li>acetyl- and oleoylcarnitine, LPC 20:0 and PC 28:1.</li>
+</ul></li>
+<li><strong>Age</strong> is inversely associated with the index in every centre. This is not explained by treatment, and most likely reflects selection at recruitment.</li>
+<li><strong>Diet.</strong> With correctly built diet indices, neither the DII nor the HEI is associated with the index or selected. The reversed associations of earlier versions came from errors in the diet data. Energy misreporting is common but does not change this.</li>
+<li><strong>Lipids.</strong> LPE is a stable class-level signal (higher LPE, higher index); LPC 20:0 and PC 28:1 are inversely associated. The lipid block contributes more than before, so the pending laboratory confirmation of the polar-lipid data matters for the model’s performance.</li>
+<li><strong>Unexplained.</strong> The positive association of sodium, which is consistent with its marginal association.</li>
 </ul>
 
 

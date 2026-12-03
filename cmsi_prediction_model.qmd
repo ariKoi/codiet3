@@ -1,6 +1,6 @@
 ---
 title: "A block-wise prediction model for the Composite Metabolic Syndrome Index"
-subtitle: "Final model (v8): selection, validation, effects and sensitivity analyses"
+subtitle: "Final model (v9): selection, validation, effects and sensitivity analyses"
 date: now
 editor_options:
   chunk_output_type: console
@@ -10,9 +10,10 @@ editor_options:
 #| label: environment
 #| eval: true
 #| cache: false
-# Workspace saved after running v8_model.R to the end (save.image()). It must
-# contain full_v8, boot_full_v8, sm_full_v8, dat4, CFG8 and the plotting
-# functions used below.
+# Workspace saved after running v9_model.R to the end (save.image()). It must
+# contain full_v9, boot_full_v9, sm_full_v9, dat4 (diet values up to v8), dat5
+# (v9 data), CFG9 and CFG (the v9 configuration with the re-tuned penalty), and
+# the plotting functions used below.
 load("/Users/macbookpro/Desktop/Rprojects/codiet3/.RData", envir = globalenv())
 ```
 
@@ -26,8 +27,8 @@ library(rms)
 library(knitr)
 library(ggstatsplot)
 
-need <- c("full_v8", "boot_full_v8", "sm_full_v8", "dat4", "CFG8", "LABELS",
-          "UNITS", "BLOCK_COLS", "bp_rf_output_reducedIndex_sexHDL",
+need <- c("full_v9", "boot_full_v9", "sm_full_v9", "dat4", "dat5", "CFG9", "CFG",
+          "LABELS", "UNITS", "BLOCK_COLS", "bp_rf_output_reducedIndex_sexHDL",
           "gg_summary_rms", "gg_anova_rms", "gg_anova_stability", "gg_stability",
           "gg_block_increments", "gg_block_profile", "gg_cooccurrence",
           "cond_freq", "gg_cond_freq", "gg_partial_effects",
@@ -35,48 +36,77 @@ need <- c("full_v8", "boot_full_v8", "sm_full_v8", "dat4", "CFG8", "LABELS",
 miss <- need[!vapply(need, exists, logical(1))]
 if (length(miss)) stop("not in the loaded workspace: ", paste(miss, collapse = ", "))
 
-fit8 <- full_v8$objects$final$fit
-d8   <- full_v8$objects$d
-y8   <- full_v8$y_orig
-id8  <- full_v8$cluster
-BLK  <- names(CFG8$blocks)
-stopifnot(nrow(d8) == nrow(dat4), length(id8) == nrow(d8))
+fit9 <- full_v9$objects$final$fit
+d9   <- full_v9$objects$d
+y9   <- full_v9$y_orig
+id9  <- full_v9$cluster
+BLK  <- names(CFG9$blocks)
+stopifnot(nrow(d9) == nrow(dat5), nrow(dat4) == nrow(dat5), length(id9) == nrow(d9),
+          identical(CFG$blocks, CFG9$blocks), "site" %in% fit9$Design$name)
 
-assign("dd", rms::datadist(dat4), envir = globalenv()); options(datadist = "dd")
+## penalty of the final model (re-tuned in v9_model.R step 6)
+LAM   <- CFG$lambda_fixed
+PEN_K <- if (is.null(CFG$pen_k)) 2 else CFG$pen_k
+if (abs(LAM - 38.35) > 0.01) warning("CFG$lambda_fixed is ", LAM, ", not the v9 value 38.35")
+PEN   <- if (!is.null(fit9$penalty)) fit9$penalty else list(simple = LAM, nonlinear = PEN_K * LAM)
+
+assign("dd", rms::datadist(dat5), envir = globalenv()); options(datadist = "dd")
+
+## files written by o43 (diet indices) and o45 (energy misreporting)
+DIET_CSV   <- "/Users/macbookpro/Desktop/Rprojects/codiet3/CODIET_diet_indices_v9.csv"
+MISREP_CSV <- "/Users/macbookpro/Desktop/Rprojects/codiet3/CODIET_misreporting_goldberg.csv"
 
 ## variables shown on a log2 axis (ratios derived after logging are added)
-LOG2V   <- c(unname(unlist(full_v8$log_vars)), "Gln_Glu_Ratio_aas", "BCAA_AAA_Ratio_aas")
+LOG2V   <- c(unname(unlist(full_v9$log_vars)), "Gln_Glu_Ratio_aas", "BCAA_AAA_Ratio_aas")
 UNITS_H <- replace(UNITS, "Sleep", "h/day")
 BLOCK_LABELS <- c(base = "Base (forced)", activity = "Activity", dietary = "Dietary",
                   meds = "Medication", human = "Device", biochem = "Biochemical",
                   aas = "Amino Acids & Sugars", acylCar = "AcylCarnitines",
                   ttp = "Tyrosine Tryptophan Pathway", lip = "Lipids")
-BLOCK_TXT <- c(demo = "Base (age, sex, BP score)", activity = "Activity",
+BLOCK_TXT <- c(demo = "Base (age, sex, BP score, centre)", activity = "Activity",
                dietary = "Dietary", meds = "Medication",
                human = "Device (bioimpedance, HRV)", biochem = "Biochemical",
                aas = "Amino acids & sugars", acylCar = "Acylcarnitines",
                hilic = "HILIC metabolomics", ttp = "Tyrosine–tryptophan pathway",
                lip = "Lipidomics")
+if (!"site" %in% names(LABELS)) LABELS <- c(LABELS, site = "Centre")
 lab <- function(v) vapply(v, function(x)
   if (x %in% names(LABELS)) as.character(LABELS[[x]]) else x, character(1),
   USE.NAMES = FALSE)
 f <- function(x, d = 2) formatC(x, format = "f", digits = d)
+nk <- function(x) {                       # "067", 67, "CD_067", "CD-067" -> "67"
+  x <- trimws(sub("^CD[-_ ]?", "", as.character(x)))
+  ifelse(grepl("^[0-9]+$", x), as.character(suppressWarnings(as.integer(x))), x)
+}
 
-## figure-size helpers (inches), as in v8_model.R
+## which model visits have an imputed diet index (no diary)
+KEY5 <- paste(nk(dat5$ID), nk(dat5$Timepoint))
+diet_flags <- readr::read_csv(DIET_CSV, col_types = readr::cols(.default = "c")) |>
+  transmute(key = paste(nk(ID), nk(visit)), imputed = as.logical(DII_imputed))
+imp_model <- diet_flags$imputed[match(KEY5, diet_flags$key)]
+stopifnot(!anyNA(imp_model))
+n_imp <- sum(imp_model)
+
+## figure-size helpers (inches), as in v9_model.R
 rows_h   <- function(n, row_h = 0.23, cap_h = 1.5) cap_h + row_h * n
 square_w <- function(n, cell = 0.30, label_w = 2.4) label_w + cell * n + 1.0
 square_h <- function(n, cell = 0.30, label_w = 2.4, cap_h = 1.8) label_w + cell * n + cap_h
 
-s8    <- summary(fit8)
-n_eff <- sum(s8[, "Type"] == 1)
-n_av  <- min(25, nrow(anova(fit8)) - 2)
-n_stab <- sum(sm_full_v8$stability_by_block$inclusion_freq >= 0.4)
-pv    <- setNames(sm_full_v8$performance$index.corrected, sm_full_v8$performance$metric)
-pa    <- setNames(sm_full_v8$performance$index.orig, sm_full_v8$performance$metric)
-inc_rho <- sm_full_v8$block_increments |> filter(metric == "rho")
+s9    <- summary(fit9)
+n_eff <- sum(s9[, "Type"] == 1)
+n_av  <- min(25, nrow(anova(fit9)) - 2)
+sb    <- sm_full_v9$stability_by_block
+STAB  <- setNames(sb$inclusion_freq, sb$var)
+pc    <- function(v) f(100 * STAB[[v]], 0)          # stability in %, for the text
+n_stab <- sum(sb$inclusion_freq >= 0.4)
+pv    <- setNames(sm_full_v9$performance$index.corrected, sm_full_v9$performance$metric)
+pa    <- setNames(sm_full_v9$performance$index.orig, sm_full_v9$performance$metric)
+inc_rho <- sm_full_v9$block_increments |> filter(metric == "rho")
 cum_at  <- setNames(inc_rho$index.corrected, inc_rho$block)
-n_id  <- length(unique(id8))
-sex1  <- table(d8$gender[!duplicated(id8)])
+d_at    <- function(b) cum_at[[b]] - cum_at[[BLK[match(b, BLK) - 1]]]   # increment of block b
+n_id  <- length(unique(id9))
+sex1  <- table(d9$gender[!duplicated(id9)])
+site1 <- table(dat5$site)
 ```
 
 # Purpose and scope
@@ -91,21 +121,31 @@ The model has two purposes: to predict the CMSI from routinely collected and
 omics measurements, and to identify which measurements carry information about
 it. The second purpose requires care, because some predictors overlap the
 index's own components, and a lenient screen admits correlated measurements
-that add little. The sections on body composition (@sec-bmi), the index
-without BMI (@sec-nobmi), the diet indices (@sec-diet) and the
-acylcarnitines (@sec-acyl) examine the main cases.
+that add little. The main cases are examined in separate sections:
+
+* body composition (@sec-bmi) and the index without BMI (@sec-nobmi);
+* the diet indices, rebuilt for this version (@sec-diet);
+* centre and age (@sec-centre);
+* the acylcarnitines (@sec-acyl) and the lipid classes (@sec-lipclass).
 
 # Data and methods {#sec-methods}
 
 ## Cohort and outcome
 
-The analysis dataset (`dat4`) holds `r nrow(d8)` visits from `r n_id`
+The analysis dataset holds `r nrow(d9)` visits from `r n_id`
 participants (`r sex1[["Female"]]` women, `r sex1[["Male"]]` men), with up to
-two visits each (V1 and V3). The outcome is the CMSI: 100 × the geometric mean
-of four desirability scores for BMI, triglycerides, HDL cholesterol and fasting
-glucose, each rising with a worse value. The index is treated as an ordinal
-outcome (`rms::orm`); for calibration it is dichotomised at its median,
-`r f(median(y8))`.
+two visits each (V1 and V3), recruited at five centres:
+
+* AUTH `r site1[["AUTH"]]` visits;
+* CBG `r site1[["CBG"]]`;
+* Cork `r site1[["CORK"]]`;
+* ICL `r site1[["ICL"]]`;
+* UVEG `r site1[["UVEG"]]`.
+
+The outcome is the CMSI: 100 × the geometric mean of four desirability scores
+for BMI, triglycerides, HDL cholesterol and fasting glucose, each rising with a
+worse value. The index is treated as an ordinal outcome; for
+calibration it is dichotomised at its median, `r f(median(y9))`.
 
 ## Predictor blocks
 
@@ -118,9 +158,9 @@ from the cheapest and most routine to the omics panels.
 #| eval: true
 tibble(Order = seq_along(BLK) - 1,
        Block = BLOCK_TXT[BLK],
-       Candidates = lengths(CFG8$blocks),
+       Candidates = lengths(CFG9$blocks),
        Treatment = ifelse(BLK == BLK[1], "forced into every model",
-                   ifelse(BLK %in% CFG8$omics_blocks, "screened; log2, QRILC imputation",
+                   ifelse(BLK %in% CFG9$omics_blocks, "screened; log2, QRILC imputation",
                           "screened; aregImpute for missing values"))) |>
   kable()
 ```
@@ -135,35 +175,75 @@ were removed before screening:
 | LDL cholesterol | may be calculated from total cholesterol, HDL and triglycerides |
 | 132 triglyceride, diacylglycerol and cholesteryl-ester species | do not track the clinical lipid assays and are not reproducible between visits (@sec-lipqc) |
 
+## Diet indices
+
+The Dietary Inflammatory Index (DII) and Healthy Eating Index (HEI) were
+rebuilt for this model from the food-level Intake24 export of all centres
+(July 2025). The values used in earlier versions had three problems:
+
+* **DII units.** Eight DII components were 1000-fold off because of mislabelled
+  units in the Intake24 headers.
+* **HEI formulas.** Four HEI components were miscomputed. Fruit was taken from
+  a vegetable column; saturated fat and sodium scored the maximum for everyone;
+  added sugars counted table sugar only.
+* **Source and summary.** Both indices used per-nutrient medians across recall
+  days. The day file they came from pooled one centre's visits and lacked about
+  110 recalls.
+
+The rebuild proceeds as follows:
+
+* **Recalls.** Each recall is the sum of its food rows. Recalls below 300 or
+  above 6,000 kcal are excluded.
+* **Intakes.** Each nutrient is the **mean** over the recall days of a
+  participant-visit.
+* **DII.** Computed as in Shivappa et al. (2014): 28 parameters, each component
+  = inflammatory weight × (2Φ(z) − 1).
+* **HEI.** Follows HEI-2015 with 11 of its 13 components (no grain data; dairy
+  is cheese only), scaled to 0–100.
+* **Imputation.** The `r n_imp` model visits without a diary were imputed jointly for both indices: wide
+  format, so a person's other visits inform the missing one (mice, predictive
+  mean matching, m = 20, averaged). The imputation uses no outcome information.
+
+The comparison with the earlier values is in @sec-diet.
+
 ## Screening, model and validation
 
-* **Base block.** Age, sex and blood-pressure score are forced into every model
-  and never screened.
-* **Per-block preprocessing.** Variables with more than 10 % missing values or
-  no variation are dropped. Omics variables, and skewed non-omics variables,
-  are log2-transformed (decided once on the full data). Blocks with more
-  variables than half the sample size are first reduced to cluster
-  representatives (complete linkage on 1 − ρ²). Redundant variables are then
-  removed with `Hmisc::redun` (R² ≥ 0.75), which does not use the outcome.
-  Missing values are imputed with QRILC for omics blocks and `aregImpute`
-  otherwise.
+* **Base block.** Age, sex, blood-pressure score and recruitment centre are
+  forced into every model and never screened. Centre makes screening and all
+  estimates within-centre.
+* **Per-block preprocessing.**
+  * Variables with more than 10 % missing values or no variation are dropped.
+  * Omics variables, and skewed non-omics variables, are log2-transformed
+    (decided once on the full data).
+  * Blocks with more variables than half the sample size are first reduced to
+    cluster representatives (complete linkage on 1 − ρ²).
+  * Redundant variables are then removed with `Hmisc::redun` (R² ≥ 0.75), which
+    does not use the outcome.
+  * Missing values are imputed with QRILC for omics blocks and `aregImpute`
+    otherwise.
 * **Sequential screening.** Blocks are screened in the order of @tbl-blocks.
-  Each candidate is tested one at a time, adjusted for the base
-  block and the survivors of all earlier blocks (cluster-robust Wald test,
-  participants as clusters; omics candidates on observed values only).
-  Benjamini–Hochberg FDR is applied within each block, with q < 0.2 to survive.
-  A later block must therefore add to the earlier ones.
-* **Final model.** Base terms plus all survivors, continuous terms as restricted
-  cubic splines with three knots, fitted as a penalised proportional-odds model
-  (penalty 65 on simple terms and 130 on nonlinear terms, chosen so that the
-  bootstrap-corrected calibration slope equals 1), with cluster-robust
-  variance.
+  * Each candidate is tested one at a time, adjusted for the base block and the
+    survivors of all earlier blocks (cluster-robust Wald test, participants as
+    clusters; omics candidates on observed values only).
+  * Benjamini–Hochberg FDR is applied within each block, with q < 0.2 to
+    survive.
+  * A later block must therefore add to the earlier ones.
+* **Final model.** Base terms plus all survivors, continuous terms as
+  restricted cubic splines with three knots, fitted as a penalised
+  proportional-odds model with cluster-robust variance.
+  * Penalty: `r f(LAM, 2)` on simple terms and `r f(PEN_K * LAM, 2)` on
+    nonlinear terms.
+  * The penalty was chosen so that the bootstrap-corrected ordinal calibration
+    slope equals 1, solved on a 40-point grid of penalties with 400 bootstrap
+    replicates at each.
 * **Validation.** Efron–Gong optimism bootstrap with B = 400 resamples of
-  participants. Every step above, from preprocessing to the final fit, is
-  repeated in each replicate, so the optimism estimates include variable
-  selection. Block increments are the corrected Spearman ρ of the cumulative
-  model after each block. Selection stability is the percentage of replicates
-  in which a variable is selected.
+  participants.
+  * Every step above, from preprocessing to the final fit, is repeated in each
+    replicate, so the optimism estimates include variable selection.
+  * Block increments are the corrected Spearman ρ of the cumulative model after
+    each block.
+  * Selection stability is the percentage of replicates in which a variable is
+    selected.
 
 # Model performance {#sec-perf}
 
@@ -171,7 +251,7 @@ were removed before screening:
 #| label: tbl-perf
 #| tbl-cap: "Apparent and optimism-corrected performance of the final model (B = 400 cluster-bootstrap replicates)."
 #| eval: true
-sm_full_v8$performance |>
+sm_full_v9$performance |>
   transmute(Index = recode(metric,
               rho = "Spearman ρ (predicted vs observed)", R2 = "R²",
               Slope = "Calibration slope (ordinal)", g = "g (Gini's mean difference, linear predictor)",
@@ -186,35 +266,35 @@ sm_full_v8$performance |>
 The corrected rank correlation between predicted and observed index is
 `r f(pv[["rho"]], 3)` (apparent `r f(pa[["rho"]], 3)`), and the corrected R²
 `r f(pv[["R2"]], 3)`. The corrected ordinal calibration slope of
-`r f(pv[["Slope"]], 2)` shows that the penalty removes the overfitting of the
+`r f(pv[["Slope"]], 2)` shows that the selected penalty corrects for the overshrinkage of the
 apparent fit (slope `r f(pa[["Slope"]], 2)`).
 
 ```{r}
 #| label: fig-calibration
-#| fig-cap: "Out-of-sample calibration of P(CMSI ≥ median), pooled over the bootstrap replicates (lowess, span 3/4). The bias-corrected curve below about 0.05 is a smoother end effect, not a probability."
+#| fig-cap: "Out-of-sample calibration of P(CMSI ≥ median), pooled over the bootstrap replicates (lowess, span 3/4)."
 #| eval: true
 #| results: hide
 #| fig-width: 7.5
 #| fig-height: 4.8
-p_full8 <- prob_of(fit8, CFG8, ymed = median(y8))
-cc8 <- boot_calibration_curve(
-  boot_full_v8$boot, y8, full_p = p_full8, f = 3/4,
+p_full9 <- prob_of(fit9, CFG, ymed = median(y9))
+cc9 <- boot_calibration_curve(
+  boot_full_v9$boot, y9, full_p = p_full9, f = 3/4,
   logistic = c(pv[["cal_intercept"]], pv[["cal_slope"]]), style = "ggplot")
-# print(cc8$gg)
+# the function draws the ggplot itself; print(cc9$gg) would add a second copy
 ```
 
 ```{r}
 #| label: tbl-calchecks
 #| tbl-cap: "Calibration checks on the apparent linear predictor: slope of the event indicator on the linear predictor at three cut-points of the index, nonlinearity of the calibration relation at the median (cluster-robust), and the link function."
 #| eval: true
-lp8  <- predict(fit8, type = "lp")
-cuts <- quantile(y8, c(0.25, 0.5, 0.75))
-po   <- sapply(cuts, function(k) coef(glm(I(y8 >= k) ~ lp8, family = binomial))[2])
-cd8  <- data.frame(ev = as.integer(y8 >= median(y8)), lp = as.numeric(lp8), id = id8)
-cal8 <- robcov(lrm(ev ~ rcs(lp, 4), data = cd8, x = TRUE, y = TRUE), cluster = cd8$id)
-a_cal <- anova(cal8)
+lp9  <- predict(fit9, type = "lp")
+cuts <- quantile(y9, c(0.25, 0.5, 0.75))
+po   <- sapply(cuts, function(k) coef(glm(I(y9 >= k) ~ lp9, family = binomial))[2])
+cd9  <- data.frame(ev = as.integer(y9 >= median(y9)), lp = as.numeric(lp9), id = id9)
+cal9 <- robcov(lrm(ev ~ rcs(lp, 4), data = cd9, x = TRUE, y = TRUE), cluster = cd9$id)
+a_cal <- anova(cal9)
 aic  <- sapply(c("logit", "probit", "cloglog"), function(l)
-  AIC(glm(ev ~ lp, family = binomial(link = l), data = cd8)))
+  AIC(glm(ev ~ lp, family = binomial(link = l), data = cd9)))
 tibble(Check = c("Slope at 25th percentile cut", "Slope at median cut",
                  "Slope at 75th percentile cut",
                  "Nonlinearity of calibration (χ², 2 d.f.)", "P, nonlinearity",
@@ -224,13 +304,15 @@ tibble(Check = c("Slope at 25th percentile cut", "Slope at median cut",
   kable()
 ```
 
-Calibration is good in the large and in slope. The flexible curve has a mild
-S-shape: over-prediction below about 0.35, slight under-prediction between
-about 0.45 and 0.75, and slight over-prediction above about 0.85. The
-nonlinearity of the calibration relation is not significant, the logit link
-fits best, and the slopes at the three cut-points support the
-proportional-odds assumption (the upper quartile is separated somewhat more
-sharply).
+* **Calibration is good in the large, in slope and locally.** The
+  bias-corrected curve lies on the diagonal across the whole range of
+  predicted probabilities. The S-shaped deviation of earlier versions is gone.
+* **Checks.**
+  * The nonlinearity of the calibration relation is negligible
+    (P = `r f(a_cal[" Nonlinear", "P"], 2)`).
+  * The logit link fits best.
+  * The slopes at the three cut-points support the proportional-odds
+    assumption; the upper quartile is separated somewhat more sharply.
 
 # Block contributions {#sec-blocks}
 
@@ -244,7 +326,7 @@ inc_rho |>
             `Added (bootstrap mean)` = c(NA, diff(n_vars_cumulative_boot)),
             `Δρ` = c(NA, diff(index.corrected)),
             `Cumulative ρ` = index.corrected) |>
-  kable(digits = c(0, 0, 1, 3, 3))
+  kable(digits = c(0, 0, 1, 3, 3)) 
 ```
 
 ```{r}
@@ -253,9 +335,10 @@ inc_rho |>
 #| eval: true
 #| fig-width: 7.5
 #| fig-height: 4.8
-gg_block_increments(sm_full_v8$block_increments, metric = "rho",
-                    boot_inc = dplyr::bind_rows(boot_full_v8$boot$block_increments, .id = "replicate"),
-                    theme_fn = ggstatsplot::theme_ggstatsplot, nvars = "both", base_n = 3)
+gg_block_increments(sm_full_v9$block_increments, metric = "rho",
+                    boot_inc = dplyr::bind_rows(boot_full_v9$boot$block_increments, .id = "replicate"),
+                    theme_fn = ggstatsplot::theme_ggstatsplot, nvars = "both",
+                    base_n = length(CFG9$blocks[[1]])) 
 ```
 
 ```{r}
@@ -264,28 +347,38 @@ gg_block_increments(sm_full_v8$block_increments, metric = "rho",
 #| eval: true
 #| fig-width: 14
 #| fig-height: 6
-gg_block_profile(sm_full_v8$block_increments,
-                 stab = sm_full_v8$stability_by_block,
-                 prep = full_v8$result$prep[[1]],
+gg_block_profile(sm_full_v9$block_increments,
+                 stab = sm_full_v9$stability_by_block,
+                 prep = full_v9$result$prep[[1]],
                  theme_fn = ggstatsplot::theme_ggstatsplot,
-                 axis_size = 1.2, caption_size = 0.9, label_size = 3, strip_size = 1)
+                 axis_size = 1.2, caption_size = 0.9, label_size = 3, strip_size = 1) 
 ```
 
-* **The base block carries almost no out-of-sample information**
-  (corrected ρ `r f(cum_at[["demo"]], 3)`, interval including 0). With the
-  sex-specific HDL anchor, sex no longer predicts the index.
+* **Most of the base block's value is centre.** The base block reaches a
+  corrected ρ of `r f(cum_at[["demo"]], 3)`. Without centre, age, sex and BP
+  score reached 0.035 in the previous version, so most of this is
+  between-centre difference in the index. Sex does not predict the index once
+  the HDL component uses sex-specific thresholds.
+* **Activity adds `r f(d_at("activity"), 3)`.** It added 0.185 before centre was
+  forced. Most of what the activity measures added then was between-centre
+  difference.
+* **The diet and medication blocks add nothing.** No term is selected from
+  either on the full data; their negative increments are the optimism of
+  screening them.
 * **Routine data reach ρ = `r f(cum_at[["biochem"]], 3)`** after the
-  biochemical block. **All omics blocks together add
-  `r f(cum_at[["lip"]] - cum_at[["biochem"]], 3)`.** Amino acids and sugars,
-  acylcarnitines and the tyrosine–tryptophan block each add about 0.03.
+  biochemical block.
+* **All omics blocks together add `r f(cum_at[["lip"]] - cum_at[["biochem"]], 3)`:**
+  * amino acids and sugars `r f(d_at("aas"), 3)`;
+  * acylcarnitines `r f(d_at("acylCar"), 3)`;
+  * tyrosine–tryptophan pathway `r f(d_at("ttp"), 3)`;
+  * lipids `r f(d_at("lip"), 3)`. The lipid block is now the largest omics
+    contributor, so the lipid data-quality caveat bears on performance
+    (@sec-lipqc).
 * **The HILIC block is a negative control.** No HILIC feature survives the
   full-data screen; its negative increment is the optimism of screening it.
-  The lipid block adds `r f(cum_at[["lip"]] - cum_at[["ttp"]], 3)`.
-* **Increments are sequential.** The activity block's large increment is what
-  it adds before body composition and biochemistry are known: sleep and
-  sedentary fraction are selected in most replicates but add little once the
-  later blocks are in the model (@fig-anovastab).
-* The device block's increment, and the top rank of body fat mass, partly
+* **Increments are sequential.** A block's increment is what it adds given the
+  earlier blocks.
+* **The device block's increment, and the high rank of body fat mass,** partly
   reflect the overlap between body composition and the BMI component of the
   outcome (@sec-bmi).
 
@@ -295,15 +388,14 @@ gg_block_profile(sm_full_v8$block_increments,
 #| label: tbl-selected
 #| tbl-cap: "Variables in the final model by block, with selection stability (% of 400 bootstrap replicates). Base terms are forced and not screened."
 #| eval: true
-sb  <- sm_full_v8$stability_by_block
-sel <- imap_dfr(full_v8$result$survivors_by_block[[1]], ~ tibble(block = .y, var = .x)) |>
+sel <- imap_dfr(full_v9$result$survivors_by_block[[1]], ~ tibble(block = .y, var = .x)) |>
   left_join(select(sb, var, inclusion_freq), by = "var")
-bind_rows(tibble(block = BLK[1], var = intersect(names(dat4)[CFG8$blocks[[1]]], fit8$Design$name),
+bind_rows(tibble(block = BLK[1], var = intersect(names(dat5)[CFG9$blocks[[1]]], fit9$Design$name),
                  inclusion_freq = NA_real_), sel) |>
   mutate(Block = BLOCK_TXT[block], Variable = lab(var),
          `Stability (%)` = 100 * inclusion_freq) |>
   select(Block, Variable, `Stability (%)`) |>
-  kable(digits = 1)
+  kable(digits = 1) 
 ```
 
 ```{r}
@@ -312,10 +404,10 @@ bind_rows(tibble(block = BLK[1], var = intersect(names(dat4)[CFG8$blocks[[1]]], 
 #| eval: true
 #| fig-width: 10.3
 #| fig-height: !expr rows_h(n_stab)
-gg_stability(sm_full_v8$stability_by_block, min_freq = 0.4,
+gg_stability(sm_full_v9$stability_by_block, min_freq = 0.4,
   theme_fn = ggstatsplot::theme_ggstatsplot, sort = "global",
   colour_blocks = TRUE, palette = BLOCK_COLS, caption_size = 0.8, labels = LABELS,
-  units = UNITS_H, block_order = BLK, block_labels = BLOCK_LABELS)
+  units = UNITS_H, block_order = BLK, block_labels = BLOCK_LABELS) 
 ```
 
 ```{r}
@@ -324,31 +416,41 @@ gg_stability(sm_full_v8$stability_by_block, min_freq = 0.4,
 #| eval: true
 #| fig-width: 10.2
 #| fig-height: !expr rows_h(30)
-sel_blocks <- names(which(sapply(full_v8$result$survivors_by_block[[1]], length) > 0))
-cf2 <- cond_freq(boot_full_v8$boot, intersect(c("human", "biochem", CFG8$omics_blocks), sel_blocks))
+sel_blocks <- names(which(sapply(full_v9$result$survivors_by_block[[1]], length) > 0))
+cf2 <- cond_freq(boot_full_v9$boot, intersect(c("human", "biochem", CFG9$omics_blocks), sel_blocks))
 gg_cond_freq(cf2, top = 7, top_by = "block", labels = LABELS, units = UNITS,
-  block_labels = BLOCK_LABELS, caption_size = 0.9, theme_fn = ggstatsplot::theme_ggstatsplot)
+  block_labels = BLOCK_LABELS, caption_size = 0.9, theme_fn = ggstatsplot::theme_ggstatsplot) 
 ```
 
-* Nineteen variables are selected in at least 60 % of replicates: sleep,
-  Gln/Glu, WHR, 1,5-anhydroglucitol, sedentary fraction, fatigue index,
-  vitamin D, BCAA/AAA, HbA1c, bilirubin, DII, acetylcarnitine, stress index,
-  LPC 20:0, oleoylcarnitine, skeletal muscle mass, antihypertensive use,
-  hippurate and HEI.
-* **Adiposity is stable as a construct, not as a variable.** VFA, the
-  muscle-to-weight ratio and body fat mass are each selected almost every time
-  they reach the screen, but each reaches it in only a third or fewer of the
-  replicates; which one represents the adiposity cluster changes between
-  replicates (@tbl-construct). WHR is available in about 90 % of replicates and
-  then almost always selected.
-* Of the eight acylcarnitines in the final model, only acetyl- and
-  oleoylcarnitine are reproducible (@sec-acyl).
+```{r}
+#| label: stab-text
+#| eval: true
+stab60 <- sb |> filter(inclusion_freq >= 0.6) |> arrange(desc(inclusion_freq)) 
+```
+
+* **`r nrow(stab60)` variables are selected in at least 60 % of replicates:**
+  `r paste(lab(stab60$var), collapse = ", ")`.
+* **Neither diet index is selected in the full data.** Each is selected in only
+  `r pc("Total_DII")` % (DII) and `r pc("HEI_scaled")` % (HEI) of replicates
+  (@sec-diet).
+* **Adiposity is stable as a construct, not as a variable.**
+  * VFA, the muscle-to-weight ratio and body fat mass are each selected almost
+    every time they reach the screen. Each reaches it in only a minority of
+    replicates (body fat mass, the full-data term: `r pc("bfm")` %), and which
+    one represents the adiposity cluster changes between replicates
+    (@tbl-construct).
+  * WHR is available in about 90 % of replicates and then almost always
+    selected.
+* **Acylcarnitines.** Of the acylcarnitines in the final model, only acetyl-
+  and oleoylcarnitine are reasonably reproducible (@sec-acyl).
+* **LPE 16:0** is selected in only `r pc("Lpe16_0_0_0")` % of replicates, but
+  the LPE class is selected far more often (@sec-lipclass).
 
 ```{r}
 #| label: tbl-construct
 #| tbl-cap: "Construct-level selection: % of replicates in which at least one member of the family was a candidate (available) and was selected."
 #| eval: true
-bt <- boot_full_v8$boot
+bt <- boot_full_v9$boot
 dev_cand <- unique(unlist(lapply(bt$candidates_by_block, `[[`, "human")))
 fam <- list(
   Adiposity = intersect(c("vfa_z_score", "bfm", "smm_wt_ratio_t_score", "tbw_wt_ratio_t_score",
@@ -361,29 +463,34 @@ tibble(Family = names(fam),
        Members = vapply(fam, function(v) paste(lab(v), collapse = "; "), character(1)),
        `Available (%)` = 100 * vapply(fam, function(v) mean(any_in("candidates_by_block", v)), numeric(1)),
        `Selected (%)`  = 100 * vapply(fam, function(v) mean(any_in("survivors_by_block", v)), numeric(1))) |>
-  kable(digits = 1)
+  kable(digits = 1) 
 ```
 
 ```{r}
 #| label: fig-anovastab
-#| fig-cap: "Partial χ² − d.f. in the final model against selection stability. Filled points: unconditional stability; open points: stability given availability."
+#| fig-cap: "Partial χ² − d.f. in the final model against selection stability. Filled points: unconditional stability; open points: stability given availability. Base-block terms are forced (open triangles at 100 %)."
 #| eval: true
-#| fig-width: 10
-#| fig-height: 7
-cf <- cond_freq(boot_full_v8$boot, BLK[-1])
-gg_anova_stability(fit8, cf,
+#| fig-width: 9
+#| fig-height: 7.8
+cf <- cond_freq(boot_full_v9$boot, BLK[-1])
+gg_anova_stability(fit9, cf,
                    freq_ref = 0.8, label = "all", y_limits = NULL, caption_size = 0.9,
                    theme_fn = ggstatsplot::theme_ggstatsplot,
                    labels = LABELS, palette = BLOCK_COLS,
                    block_order = BLK, block_labels = BLOCK_LABELS,
-                   repel_stems = TRUE, stem_step = 1/8)
+                   repel_stems = TRUE, stem_step = 0.01/8) 
 ```
 
-Body fat mass is the term with the largest χ² but is selected in only about a
-third of replicates, because VFA or the muscle-to-weight ratio represents the
-adiposity cluster in the rest. Sleep, sedentary fraction, DII and
-acetylcarnitine are the reverse: stable, but contributing little once all
-blocks are in the model.
+* **Large χ², rarely reselected.** LPE 16:0, body fat mass and PC 28:1 have the
+  largest χ² of the screened terms but are selected in only
+  `r pc("Lpe16_0_0_0")`, `r pc("bfm")` and `r pc("Pc28_1")` % of replicates.
+  * Body fat mass is selected whenever it is available; VFA or the
+    muscle-to-weight ratio represents the adiposity cluster in the other
+    replicates.
+  * LPE 16:0 is replaced by other LPE species (@sec-lipclass).
+* **The reverse: stable, but little added in the final model.** Bilirubin,
+  sleep, sedentary fraction and steps are selected in most replicates but
+  contribute little once all blocks are in the model.
 
 ```{r}
 #| label: fig-cooc
@@ -391,20 +498,22 @@ blocks are in the model.
 #| eval: true
 #| fig-width: !expr square_w(n_stab, cell = 0.31)
 #| fig-height: !expr square_h(n_stab, cell = 0.31)
-gg_cooccurrence(boot_full_v8$boot, stab = sm_full_v8$stability_by_block,
+gg_cooccurrence(boot_full_v9$boot, stab = sm_full_v9$stability_by_block,
                 block_levels = BLK, min_freq = 0.4,
                 theme_fn = ggstatsplot::theme_ggstatsplot, axis_size = 1.4,
                 caption_size = 1.1, text_size = 3.2, legend_title_size = 1.2,
-                title_size = 1.5, units = UNITS_H, labels = LABELS, caption_wrap = 95)
+                title_size = 1.5, units = UNITS_H, labels = LABELS, caption_wrap = 95) 
 ```
 
-Most lifts lie between 0.93 and 1.07, so the stable variables are not
-substitutes for one another. The clearest substitutes are mannose with albumin,
-sodium and stearoylcarnitine (mannose, screened after the biochemical block,
-competes for the same signal). The clearest complements are within blocks
-(the two sugars, the acylcarnitines, the two lipid species, HEI and DII,
-fatigue and stress), partly because the screen tests each candidate against
-earlier blocks but not against its own block-mates.
+Most lifts lie between about 0.9 and 1.1, so the stable variables are mostly
+not substitutes for one another.
+
+* **The clearest complements are within blocks:** acetyl-, oleoyl- and
+  stearoylcarnitine; the monocyte- and platelet-to-lymphocyte ratios; steps and
+  sedentary fraction; the fatigue and stress indices; skeletal muscle mass and
+  body cell mass.
+* **Why within-block pairs come out as complements.** The screen tests each
+  candidate against earlier blocks, but not against its own block-mates.
 
 # Predictor importance {#sec-importance}
 
@@ -412,12 +521,12 @@ earlier blocks but not against its own block-mates.
 #| label: tbl-terms
 #| tbl-cap: "Wald statistics of the terms in the final model (penalised fit, cluster-robust variance). Not adjusted for variable selection."
 #| eval: true
-a8 <- anova(fit8)
-r  <- rownames(a8) %in% fit8$Design$name
-tibble(Term = lab(rownames(a8)[r]), `χ²` = a8[r, "Chi-Square"], `d.f.` = a8[r, "d.f."],
-       `χ² − d.f.` = a8[r, "Chi-Square"] - a8[r, "d.f."], P = a8[r, "P"]) |>
+a9 <- anova(fit9)
+r  <- rownames(a9) %in% fit9$Design$name
+tibble(Term = lab(rownames(a9)[r]), `χ²` = a9[r, "Chi-Square"], `d.f.` = a9[r, "d.f."],
+       `χ² − d.f.` = a9[r, "Chi-Square"] - a9[r, "d.f."], P = a9[r, "P"]) |>
   arrange(desc(`χ² − d.f.`)) |>
-  kable(digits = c(0, 2, 0, 2, 4))
+  kable(digits = c(0, 2, 0, 2, 4)) 
 ```
 
 Measurements of one construct share their signal, so their separate tests
@@ -427,49 +536,63 @@ understate it. They are also tested jointly.
 #| label: tbl-pooled
 #| tbl-cap: "Joint Wald tests for groups of related terms (members present in the final model)."
 #| eval: true
-acyl_all  <- full_v8$result$survivors_by_block[[1]][["acylCar"]]
+acyl_all  <- full_v9$result$survivors_by_block[[1]][["acylCar"]]
 acyl_pair <- c("Acetylcarnitine", "Oleoylcarnitine")
 groups <- list(
   "Adiposity (WHR + body fat mass)"       = c("whr", "bfm"),
   "Lean mass (SMM + BCM)"                 = c("smm", "bcm_z_score"),
   "Autonomic activity (fatigue + stress)" = c("fatigue_index", "stress_index"),
-  "Diet indices (HEI + DII)"              = c("HEI_scaled", "Total_DII"),
+  "Lipids (LPC 20:0 + PC 28:1 + LPE 16:0)" = c("Lpc20_0", "Pc28_1", "Lpe16_0_0_0"),
   "Acylcarnitines: acetyl + oleoyl"       = acyl_pair,
-  "Acylcarnitines: the other six"         = setdiff(acyl_all, acyl_pair),
-  "Acylcarnitines: all eight"             = acyl_all)
-groups <- lapply(groups, intersect, fit8$Design$name)
+  "Acylcarnitines: the others selected"   = setdiff(acyl_all, acyl_pair),
+  "Acylcarnitines: all selected"          = acyl_all)
+groups <- lapply(groups, intersect, fit9$Design$name)
 groups <- groups[lengths(groups) >= 2]
 joint <- function(v) {
-  a <- eval(parse(text = sprintf("anova(fit8, %s)", paste(v, collapse = ", "))))
+  a <- eval(parse(text = sprintf("anova(fit9, %s)", paste(v, collapse = ", "))))
   c(chi2 = a["TOTAL", "Chi-Square"], df = a["TOTAL", "d.f."], P = a["TOTAL", "P"])
 }
 jt <- t(vapply(groups, joint, numeric(3)))
 tibble(Group = rownames(jt), `χ²` = jt[, "chi2"], `d.f.` = jt[, "df"],
        `χ² − d.f.` = jt[, "chi2"] - jt[, "df"], P = jt[, "P"]) |>
-  kable(digits = c(0, 2, 0, 2, 5))
+  kable(digits = c(0, 2, 0, 2, 5)) 
 ```
 
 ```{r}
 #| label: fig-anovapooled
-#| fig-cap: "Partial χ² − d.f. of each term, with related terms pooled (hatched bars). Acylcarnitines are shown as single terms."
+#| fig-cap: "Partial χ² − d.f. of each term, with related terms pooled (hatched bars). Acylcarnitines and lipid species are shown as single terms."
 #| eval: true
 #| fig-width: 10
 #| fig-height: !expr rows_h(n_av)
 anova_args <- list(top = NULL, style = "bar", colour_by = "block", blocks = cf, margin = NULL,
                    descending = FALSE, caption_size = 0.9, caption_wrap = 120, p_digits = 3,
                    n_breaks = 15,
-                   extra_caption = "Age, sex and bpScore are forced base-block covariates and were not screened.",
+                   extra_caption = "Age, sex, bpScore and centre are forced base-block covariates and were not screened.",
                    theme_fn = ggstatsplot::theme_ggstatsplot, labels = LABELS, units = UNITS_H,
                    palette = BLOCK_COLS, block_order = BLK, block_labels = BLOCK_LABELS)
-do.call(gg_anova_rms, c(list(fit8, groups = groups[!grepl("^Acylcarnitines", names(groups))]),
-                        anova_args))
+do.call(gg_anova_rms, c(list(fit9, groups = groups[!grepl("^(Acylcarnitines|Lipids)", names(groups))]),
+                        anova_args)) 
 ```
 
-With constructs pooled, the order is adiposity, Gln/Glu, HbA1c, hippurate,
-oleoylcarnitine, the diet indices, autonomic activity and bilirubin. Lean mass
-(SMM with body cell mass) is not significant jointly. The top rank of adiposity
-comes mostly from body fat mass, whose association runs through the BMI
-component of the outcome (@sec-bmi).
+* **Pooled order.** With constructs pooled, the order is:
+  1. adiposity;
+  2. LPE 16:0;
+  3. PC 28:1;
+  4. centre;
+  5. Gln/Glu;
+  6. HbA1c;
+  7. autonomic activity;
+  8. RDW, 1,5-anhydroglucitol, hippurate and oleoylcarnitine.
+* **Lean mass** (SMM with body cell mass) is not significant jointly.
+* **Adiposity's top rank comes mostly from body fat mass,** whose association
+  runs through the BMI component of the outcome (@sec-bmi).
+* **The two lipid species are new at the top of the ranking.** In the previous
+  model, fitted with a heavier penalty, PC 28:1 ranked tenth and LPE 16:0 was
+  not selected. Two things changed together:
+  * the lower penalty;
+  * LPE 16:0 entering alongside PC 28:1 and LPC 20:0.
+  Their size should be read with the lipid caveats (@sec-lipclass,
+  @sec-lipqc).
 
 # Effects {#sec-effects}
 
@@ -479,86 +602,99 @@ component of the outcome (@sec-bmi).
 #| eval: true
 #| fig-width: 10
 #| fig-height: !expr rows_h(n_eff, row_h = 0.30)
-gg_summary_rms(object = fit8,
+gg_summary_rms(object = fit9,
                log2_vars = LOG2V, rescale = c(Sleep = 1/3600),
                units = UNITS_H, digits = c(Sleep = 1), labels = LABELS,
                change = TRUE, value = TRUE, diff = TRUE,
                value_pos = "above", value_size = 2.8, value_nudge = 0.38,
                xlab = "Change in odds of a higher CMSI (%)", declim = 2,
-               note = c("Effect of each variable changing from the lower to the upper value shown (continuous terms: inter-quartile range).",
+               note = c("Effect of each variable changing from the lower to the upper value shown (continuous terms: inter-quartile range; centre: each centre against the reference).",
                         "Positive values indicate increased risk of a worse metabolic profile.",
                         "Horizontal bars show 90/95/99 % Wald intervals from the penalised fit with cluster-robust variance; they are not adjusted for variable selection."),
                title = NULL, note_size = 1, axis_text_size = 1,
                axis_title_size = 1.2, legend_size = 1.1, note_wrap = 80,
                linewidths = c(1.6, 1.2, 0.8),
-               theme_fn = ggstatsplot::theme_ggstatsplot)
+               theme_fn = ggstatsplot::theme_ggstatsplot) 
 ```
 
 The estimates describe the prediction model. Penalisation shrinks them towards
 zero, and the intervals are too narrow for inference because they ignore
 selection.
 
-* **Higher index:** body fat mass, HbA1c, fatigue index (higher = lower
-  overall autonomic activity on the device scale), BCAA/AAA, WHR, CRP, sodium,
-  albumin, antihypertensive use, RDW.
-* **Lower index:** hippurate, DII, oleoylcarnitine, bilirubin, Gln/Glu, age,
-  1,5-anhydroglucitol, vitamin D, acetylcarnitine, sleep duration, PC 28:1,
-  LPC 20:0.
-* **About zero:** sex, skeletal muscle mass, sedentary fraction, steps, stress
-  index (whose curve bends, @sec-partial), and the six acylcarnitines other
-  than acetyl and oleoyl.
+* **Higher index:**
+  * body fat mass, HbA1c, LPE 16:0;
+  * fatigue index (higher = lower overall autonomic activity on the device
+    scale);
+  * BCAA/AAA, sodium, WHR, RDW;
+  * stress index and the ALT/AST ratio (smaller).
+* **Lower index:**
+  * hippurate, PC 28:1, oleoylcarnitine, 1,5-anhydroglucitol;
+  * sleep duration, LPC 20:0, Gln/Glu, bilirubin, vitamin D;
+  * age, acetyl- and valerylcarnitine.
+* **About zero:** sex, BP score, skeletal muscle mass, body cell mass,
+  sedentary fraction, steps, and propionyl-, butyryl- and stearoylcarnitine.
+* **Centre:** AUTH has a markedly lower index than the other centres, which
+  differ little among themselves (@sec-centre).
 
 ```{r}
 #| label: tbl-signs
-#| tbl-cap: "Direction check: marginal Spearman correlation of each continuous term with the CMSI against its model effect (% change in odds per inter-quartile range). Flag: opposite signs, with |ρ| > 0.05 and |effect| > 5 %."
+#| tbl-cap: "Direction check: marginal and within-centre Spearman correlation of each continuous term with the CMSI against its model effect (% change in odds per inter-quartile range). Flag: within-centre ρ and effect of opposite signs, with |ρ| > 0.05 and |effect| > 5 %."
 #| eval: true
-num_terms <- fit8$Design$name[vapply(fit8$Design$name, function(v) is.numeric(d8[[v]]), logical(1))]
+pspear_site <- function(x, y, site) {
+  X <- model.matrix(~ site)
+  cor(lm.fit(X, rank(x))$residuals, lm.fit(X, rank(y))$residuals)
+}
+num_terms <- fit9$Design$name[vapply(fit9$Design$name, function(v) is.numeric(d9[[v]]), logical(1))]
 eff_iqr <- function(s, v) { r <- which(rownames(s) == v); if (!length(r)) NA_real_ else 100 * (s[r + 1, "Effect"] - 1) }
 sg <- tibble(var = num_terms,
-             rho = vapply(num_terms, function(v) cor(d8[[v]], y8, method = "spearman"), numeric(1)),
-             eff = vapply(num_terms, function(v) eff_iqr(s8, v), numeric(1))) |>
-  mutate(flag = sign(rho) != sign(eff) & abs(rho) > 0.05 & abs(eff) > 5)
+             rho = vapply(num_terms, function(v) cor(d9[[v]], y9, method = "spearman"), numeric(1)),
+             rho_w = vapply(num_terms, function(v) pspear_site(d9[[v]], y9, dat5$site), numeric(1)),
+             eff = vapply(num_terms, function(v) eff_iqr(s9, v), numeric(1))) |>
+  mutate(flag = sign(rho_w) != sign(eff) & abs(rho_w) > 0.05 & abs(eff) > 5)
 sg |> arrange(desc(flag), desc(abs(eff))) |>
-  transmute(Term = lab(var), `Marginal ρ` = rho, `Model effect (%)` = eff,
-            `Opposite sign` = ifelse(flag, "yes", "")) |>
-  kable(digits = c(0, 3, 1, 0))
+  transmute(Term = lab(var), `Marginal ρ` = rho, `Within-centre ρ` = rho_w,
+            `Model effect (%)` = eff, `Opposite sign` = ifelse(flag, "yes", "")) |>
+  kable(digits = c(0, 3, 3, 1, 0)) 
 ```
 
-Only steps runs against its marginal direction, with an effect whose interval
-includes zero. The negative age effect is not a reversal: older participants
-in this cohort have a slightly lower index marginally as well, and adjustment
-strengthens it. Albumin and sodium are positive marginally too. Dropping one
-term at a time from the model shifts none of these three effects by more than
-about 4 percentage points, so each is a conditional association spread over
-many covariates rather than the product of one.
+* **Steps** is the only term that runs against its marginal and within-centre
+  direction, with an effect whose interval includes zero.
+* **Age** is negative marginally and more so within centre; its explanation is
+  examined in @sec-centre.
+* **The ALT/AST ratio** is barely associated with the index marginally but
+  clearly within centre. Between-centre differences mask its association,
+  which is why it enters only now that centre is forced.
 
 # Partial effects {#sec-partial}
 
 Each panel varies one predictor across its observed range with the other terms
-at their reference values. The vertical axis is the predicted probability that
-the CMSI is at or above its median; ΔP is the change between the lower and
-upper quartiles. Coloured rug ticks are imputed values.
+at their reference values.
+
+* The vertical axis is the predicted probability that the CMSI is at or above
+  its median; ΔP is the change between the lower and upper quartiles.
+* Coloured rug ticks are imputed values.
+* No diet or medication term is in the final model, so those blocks have no
+  panel.
 
 ```{r}
 #| label: pe-setup
 #| eval: true
-STAB  <- setNames(sm_full_v8$stability_by_block$inclusion_freq, sm_full_v8$stability_by_block$var)
-OBS   <- lapply(dat4, function(x) !is.na(x))
-inmod <- fit8$Design$name
+OBS   <- lapply(dat5, function(x) !is.na(x))
+inmod <- fit9$Design$name
 sbo   <- sb[order(match(sb$block, BLK), -sb$inclusion_freq), ]
 blocks_model <- split(sbo$var[sbo$var %in% inmod],
                       droplevels(factor(sbo$block[sbo$var %in% inmod], levels = BLK)))
-base_v <- intersect(names(dat4)[CFG8$blocks[[1]]], inmod)
+base_v <- intersect(names(dat5)[CFG9$blocks[[1]]], inmod)
 
 pe_plot <- function(v, b, what, base = FALSE) {
   n  <- length(v); nc <- if (n == 1) 1L else 2L
   csz <- dplyr::case_when(n == 1 ~ 0.6, n == 2 ~ 0.7, n == 4 ~ 0.72, n == 6 ~ 0.98, TRUE ~ 0.6)
   ttl <- sprintf("%s block: %s %s", b,
                  if (n == 1) "the predictor" else sprintf("the %d predictors", n), what)
-  args <- list(fit8, vars = v, ncol = nc, breaks = "quantile",
+  args <- list(fit9, vars = v, ncol = nc, breaks = "quantile",
                break_probs = c(0, 0.25, 0.75, 1), tick_length = 4,
                caption_wrap = ifelse(n == 6, 100, 120), caption_size = csz,
-               title = ttl, data = d8, y = y8, log2_vars = LOG2V,
+               title = ttl, data = d9, y = y9, log2_vars = LOG2V,
                theme_fn = ggstatsplot::theme_ggstatsplot, panel_gap_x = 20,
                labels = LABELS, observed = OBS, x_labels = "full", break_digits = 2,
                break_min_gap = "auto", break_keep = "inner", range_probs = c(0.025, 0.975))
@@ -570,7 +706,7 @@ pe_plot <- function(v, b, what, base = FALSE) {
 pe_block <- function(b) pe_plot(blocks_model[[b]], b, "selected in the final model")
 pe_h <- function(n) 1.8 + 2.6 * ceiling(n / if (n == 1) 1 else 2)
 pe_w <- function(n) if (n == 1) 6 else 8
-nb <- function(b) length(blocks_model[[b]])
+nb <- function(b) length(blocks_model[[b]]) 
 ```
 
 ::: {.panel-tabset}
@@ -583,11 +719,14 @@ nb <- function(b) length(blocks_model[[b]])
 #| eval: true
 #| fig-width: !expr pe_w(length(base_v))
 #| fig-height: !expr pe_h(length(base_v))
-pe_plot(base_v, BLK[1], "forced into every model", base = TRUE)
+pe_plot(base_v, BLK[1], "forced into every model", base = TRUE) 
 ```
 
-Blood-pressure score and sex are flat. Age declines (ΔP about −6 %), more
-steeply above about 50 years.
+* **Blood-pressure score and sex** are flat.
+* **Age** declines (ΔP about −6 %), more steeply above about 50 years
+  (@sec-centre).
+* **Centre.** AUTH has the lowest predicted probability; the other four centres
+  are similar (ΔP AUTH to UVEG about +9 %).
 
 ### Activity
 
@@ -597,41 +736,12 @@ steeply above about 50 years.
 #| eval: true
 #| fig-width: !expr pe_w(nb("activity"))
 #| fig-height: !expr pe_h(nb("activity"))
-pe_block("activity")
+pe_block("activity") 
 ```
 
-Device-measured sleep declines linearly over 3.7–8.3 h/day (ΔP about −5 %),
-with no U-shape; long sleep is not represented. Sedentary fraction and steps
-are flat.
-
-### Dietary
-
-```{r}
-#| label: fig-pe-dietary
-#| fig-cap: "Dietary block."
-#| eval: true
-#| fig-width: !expr pe_w(nb("dietary"))
-#| fig-height: !expr pe_h(nb("dietary"))
-pe_block("dietary")
-```
-
-DII declines linearly (ΔP about −8 %) and HEI rises gently (about +3 %), both
-against the expected direction (@sec-diet).
-
-### Medication
-
-```{r}
-#| label: fig-pe-meds
-#| fig-cap: "Medication block."
-#| eval: true
-#| fig-width: !expr pe_w(nb("meds"))
-#| fig-height: !expr pe_h(nb("meds"))
-pe_block("meds")
-```
-
-Antihypertensive users have a higher predicted probability (about +4 %), with
-overlapping intervals. Drug class was not recorded, so indication and drug
-effects on the lipid components cannot be separated.
+* **Sleep.** Device-measured sleep declines linearly over 3.7–8.3 h/day (ΔP
+  about −7 %), with no U-shape; long sleep is not represented.
+* **Sedentary fraction and steps** are flat.
 
 ### Device
 
@@ -641,15 +751,16 @@ effects on the lipid components cannot be separated.
 #| eval: true
 #| fig-width: !expr pe_w(nb("human"))
 #| fig-height: !expr pe_h(nb("human"))
-pe_block("human")
+pe_block("human") 
 ```
 
-Body fat mass has the largest ΔP of any predictor (about +12 %); its
-association is mostly the BMI component of the outcome (@sec-bmi). WHR
-(about +5 %) and the fatigue index (about +7 %) rise linearly. The stress index
-is flat with a downturn above about 120; fatigue and stress measure the same
-autonomic-activity axis and are read jointly (@tbl-pooled). Skeletal muscle
-mass and body cell mass are flat or nearly so.
+* **Body fat mass** has the largest ΔP of any predictor (about +15 %). Its
+  association is mostly the BMI component of the outcome (@sec-bmi).
+* **WHR** (about +4 %) and the **fatigue index** (about +7 %) rise linearly.
+* **Stress index.** Flat, with a downturn above about 120. Fatigue and stress
+  measure the same autonomic-activity axis and are read jointly
+  (@tbl-pooled).
+* **Skeletal muscle mass and body cell mass** are flat or nearly so.
 
 ### Biochemical
 
@@ -659,13 +770,15 @@ mass and body cell mass are flat or nearly so.
 #| eval: true
 #| fig-width: !expr pe_w(nb("biochem"))
 #| fig-height: !expr pe_h(nb("biochem"))
-pe_block("biochem")
+pe_block("biochem") 
 ```
 
-HbA1c is flat to about 5.4 % and rises above it (ΔP about +8 %), a threshold
-close to the ADA prediabetes cut-off of 5.7 %; its inter-quartile odds ratio
-therefore understates the effect in the upper range. Vitamin D and bilirubin
-decline linearly; RDW, sodium, albumin and CRP rise linearly (ΔP 3–5 %).
+* **HbA1c** is flat to about 5.4 % and rises above it (ΔP about +10 %). The
+  threshold is close to the ADA prediabetes cut-off of 5.7 %, so its
+  inter-quartile odds ratio understates the effect in the upper range.
+* **Bilirubin and vitamin D** decline linearly.
+* **Sodium and RDW** rise linearly.
+* **The ALT/AST ratio** rises slightly.
 
 ### Amino acids & sugars
 
@@ -675,12 +788,12 @@ decline linearly; RDW, sodium, albumin and CRP rise linearly (ΔP 3–5 %).
 #| eval: true
 #| fig-width: !expr pe_w(nb("aas"))
 #| fig-height: !expr pe_h(nb("aas"))
-pe_block("aas")
+pe_block("aas") 
 ```
 
-Gln/Glu and 1,5-anhydroglucitol decline (ΔP about −6 % and −5 %). BCAA/AAA is
-flat to about 2.4 and rises above it (about +5 %), consistent with the BCAA
-signature of insulin resistance appearing only at high ratios.
+* **Gln/Glu and 1,5-anhydroglucitol** decline linearly (ΔP about −7 % each).
+* **BCAA/AAA** is flat to about 2.4 and rises above it (about +6 %). This fits
+  the BCAA signature of insulin resistance appearing only at high ratios.
 
 ### Acylcarnitines
 
@@ -690,11 +803,13 @@ signature of insulin resistance appearing only at high ratios.
 #| eval: true
 #| fig-width: !expr pe_w(nb("acylCar"))
 #| fig-height: !expr pe_h(nb("acylCar"))
-pe_block("acylCar")
+pe_block("acylCar") 
 ```
 
-Acetyl- and oleoylcarnitine are flat below their lower quartile and decline
-above it (ΔP about −5 % and −7 %). The other six are flat (within about ±2 %).
+* **Oleoyl- and acetylcarnitine** decline, mainly above their lower quartiles
+  (ΔP about −8 % and −5 %).
+* **Valerylcarnitine** declines slightly.
+* **The other three** are flat.
 
 ### Tyrosine–tryptophan
 
@@ -704,11 +819,11 @@ above it (ΔP about −5 % and −7 %). The other six are flat (within about ±2
 #| eval: true
 #| fig-width: !expr pe_w(nb("ttp"))
 #| fig-height: !expr pe_h(nb("ttp"))
-pe_block("ttp")
+pe_block("ttp") 
 ```
 
 Urinary hippurate declines across its whole range, 43 to 1,700 µmol/mmol
-creatinine, with no plateau (ΔP about −9 %, the largest of the omics terms).
+creatinine, with no plateau (ΔP about −9 %).
 
 ### Lipids
 
@@ -718,12 +833,13 @@ creatinine, with no plateau (ΔP about −9 %, the largest of the omics terms).
 #| eval: true
 #| fig-width: !expr pe_w(nb("lip"))
 #| fig-height: !expr pe_h(nb("lip"))
-pe_block("lip")
+pe_block("lip") 
 ```
 
-LPC 20:0, PC 28:1 and LPE O-18:1/P-18:0 decline near-linearly (ΔP −3 to
-−4 %). These three species are only weakly reproducible between visits and the
-lipidomics data carry a quality caveat (@sec-lipqc).
+* **PC 28:1 and LPC 20:0** decline (ΔP about −9 % and −7 %).
+* **LPE 16:0** rises (about +9 %).
+* **Caveats.** These species are weakly reproducible between visits, and the
+  lipidomics data carry a quality caveat (@sec-lipclass, @sec-lipqc).
 
 :::
 
@@ -739,19 +855,18 @@ how much through the lipid and glucose components.
 ```{r}
 #| label: bc-prep
 #| eval: true
-d13 <- d8; d13$y <- y8
+d13 <- d9; d13$y <- y9
 for (v in c("smm_wt_ratio_t_score", "vfa_z_score"))
-  if (!v %in% names(d13)) d13[[v]] <- dat4[[v]]
-nk <- function(x) { x <- trimws(as.character(x)); ifelse(grepl("^[0-9]+$", x), as.character(as.integer(x)), x) }
+  if (!v %in% names(d13)) d13[[v]] <- dat5[[v]]
 COMP <- bp_rf_output_reducedIndex_sexHDL
-j <- match(paste(nk(dat4$ID), nk(dat4$Timepoint)), paste(nk(COMP$ID), nk(COMP$Timepoint)))
+j <- match(paste(nk(dat5$ID), nk(dat5$Timepoint)), paste(nk(COMP$ID), nk(COMP$Timepoint)))
 stopifnot(!anyNA(j))
 D_NAMES <- c("d_BMI", "d_TRIG", "d_HDL", "d_GLU")
 LD <- log(as.matrix(COMP[j, D_NAMES]))
 for (k in D_NAMES) d13[[paste0("l", k)]] <- LD[, k]
 d13$lCMSI  <- log(COMP$ms_score[j])
 d13$lCMSI3 <- log(100) + rowMeans(LD[, c("d_TRIG", "d_HDL", "d_GLU")])
-d13$y3     <- exp(d13$lCMSI3)
+d13$y3     <- exp(d13$lCMSI3) 
 ```
 
 ```{r}
@@ -761,7 +876,7 @@ d13$y3     <- exp(d13$lCMSI3)
 vv <- c("smm", "smm_wt_ratio_t_score", "bcm_z_score", "bfm", "vfa_z_score", "whr")
 cm <- cor(data.frame(d13[, vv], d_BMI = exp(d13$ld_BMI)), method = "spearman")
 dimnames(cm) <- list(c(lab(vv), "BMI component"), c(lab(vv), "BMI component"))
-kable(cm, digits = 2)
+kable(cm, digits = 2) 
 ```
 
 ```{r}
@@ -776,7 +891,7 @@ comp_or <- function(x, adj) {
   w <- iqr(d13[[x]])
   vapply(OUTC, function(o) {
     m  <- robcov(orm(reformulate(c(x, adj), response = o), data = d13, x = TRUE, y = TRUE),
-                 cluster = id8)
+                 cluster = id9)
     b  <- unname(coef(m)[x]); se <- unname(sqrt(diag(vcov(m)))[x])
     sprintf("%.2f (%.2f–%.2f)", exp(b * w), exp((b - 1.96 * se) * w), exp((b + 1.96 * se) * w))
   }, character(1))
@@ -787,7 +902,7 @@ tibble(Outcome = names(OUTC),
        `Body fat mass` = comp_or("bfm", adj_fat),
        `Skeletal muscle mass` = comp_or("smm", adj_lean),
        `Muscle-to-weight ratio` = comp_or("smm_wt_ratio_t_score", adj_lean)) |>
-  kable()
+  kable() 
 ```
 
 ```{r}
@@ -812,31 +927,30 @@ rx  <- res(d13$bfm); tot <- cov(rx, res(d13$lCMSI))
 Z   <- d13[, adj_fat, drop = FALSE]
 dec <- t(vapply(D_NAMES, function(k) {
   cp <- cov(rx, res(d13[[paste0("l", k)]])) / 4
-  c(share = 100 * cp / tot, boot_pspear(d13$bfm, d13[[paste0("l", k)]], Z, id8))
+  c(share = 100 * cp / tot, boot_pspear(d13$bfm, d13[[paste0("l", k)]], Z, id9))
 }, numeric(4)))
 tibble(Component = c("BMI", "Triglycerides", "HDL", "Glucose"),
        `Share of covariance (%)` = dec[, "share"],
        `Partial ρ` = dec[, "prho"], `95 % CI` = sprintf("%.2f to %.2f", dec[, "lo"], dec[, "hi"])) |>
-  kable(digits = c(0, 1, 2, 0))
+  kable(digits = c(0, 1, 2, 0)) 
 ```
 
 ```{r}
 #| label: tbl-bc-refit
 #| tbl-cap: "Body-composition terms in the final model and in two refits with one measure swapped (same terms otherwise and same penalty; no re-selection). OR per inter-quartile range from the penalised fit; apparent fit statistics, not optimism-corrected."
 #| eval: true
-f0    <- if (!is.null(fit8$sformula)) fit8$sformula else formula(fit8)
+f0    <- if (!is.null(fit9$sformula)) fit9$sformula else formula(fit9)
 labs0 <- attr(terms(f0), "term.labels")
-PEN   <- if (!is.null(fit8$penalty)) fit8$penalty else list(simple = 65, nonlinear = 130)
 assign("dd13", datadist(d13), envir = globalenv()); options(datadist = "dd13")
 fit_pen <- function(labs, resp = "y")
   robcov(orm(reformulate(labs, response = resp), data = d13, x = TRUE, y = TRUE, penalty = PEN),
-         cluster = id8)
+         cluster = id9)
 swap <- function(from, to) gsub(sprintf("\\b%s\\b", from), to, labs0, perl = TRUE)
 models <- list("Final model" = fit_pen(labs0),
                "Muscle-to-weight ratio in place of SMM" = fit_pen(swap("smm", "smm_wt_ratio_t_score")),
                "VFA in place of body fat mass" = fit_pen(swap("bfm", "vfa_z_score")))
-nb_ <- intersect(names(coef(fit8))[-seq_len(num.intercepts(fit8))], names(coef(models[[1]])))
-if (max(abs(coef(fit8)[nb_] - coef(models[[1]])[nb_])) > 1e-4)
+nb_ <- intersect(names(coef(fit9))[-seq_len(num.intercepts(fit9))], names(coef(models[[1]])))
+if (max(abs(coef(fit9)[nb_] - coef(models[[1]])[nb_])) > 1e-4)
   warning("refit does not reproduce the stored final model")
 term_row <- function(m, v) {
   a <- anova(m); r <- which(rownames(a) == v); if (!length(r)) return(NULL)
@@ -853,24 +967,28 @@ imap_dfr(models, function(m, mn) {
     mutate(Model = mn, `Model LR χ²` = m$stats[["Model L.R."]], R2 = m$stats[["R2"]], .before = 1)
 }) |>
   kable(digits = c(0, 1, 3, 0, 0, 2, 3))
-options(datadist = "dd")
+options(datadist = "dd") 
 ```
 
 * **Body fat mass relates to the BMI component, not to the metabolic ones.**
-  It correlates 0.91 with the BMI component score. Adjusted for sex, age and
-  WHR, its odds ratio for a worse BMI component is in the thousands, while
-  its odds ratios for the triglyceride, HDL and glucose components and for the
-  index without BMI are close to 1 with intervals spanning 1. About 82 % of its
-  partial covariance with the log index runs through the BMI component.
-* **It is interchangeable with other adiposity measures.** With VFA in its
-  place, VFA takes a similar χ² and is linear; with BMI itself in its place
-  (not shown) the fit is as good or slightly better. Its top rank is the
-  model predicting the BMI component of its own outcome.
-* **Lean mass carries no metabolic signal.** At fixed fat mass and WHR, SMM
-  relates only to the BMI component, and its total partial covariance with the
-  index is about zero. The muscle-to-weight ratio is protective in the refit
-  but is null on every component except BMI once adiposity is held fixed:
-  at fixed fat and lean measures, a higher ratio simply means a lower weight.
+  * It correlates 0.91 with the BMI component score.
+  * Adjusted for sex, age and WHR, its odds ratio for a worse BMI component is
+    in the thousands. Its odds ratios for the triglyceride, HDL and glucose
+    components and for the index without BMI are close to 1, with intervals
+    spanning 1.
+  * About 82 % of its partial covariance with the log index runs through the
+    BMI component.
+* **It is interchangeable with other adiposity measures.**
+  * With VFA in its place, VFA takes a similar χ² and is linear.
+  * With BMI itself in its place (previous version, not shown) the fit is as
+    good or slightly better.
+  * Its high rank is the model predicting the BMI component of its own outcome.
+* **Lean mass carries no metabolic signal.**
+  * At fixed fat mass and WHR, SMM relates only to the BMI component, and its
+    total partial covariance with the index is about zero.
+  * The muscle-to-weight ratio is protective in the refit but null on every
+    component except BMI once adiposity is held fixed: at fixed fat and lean
+    measures, a higher ratio simply means a lower weight.
 
 # Sensitivity: the index without BMI {#sec-nobmi}
 
@@ -887,14 +1005,14 @@ m_nobmi <- fit_pen(labs0, resp = "y3")
 options(datadist = "dd")
 tt <- function(m) { a <- anova(m); r <- rownames(a) %in% m$Design$name
                     setNames(a[r, "Chi-Square"] - a[r, "d.f."], rownames(a)[r]) }
-t_full <- tt(fit8); t_no <- tt(m_nobmi)[names(t_full)]
+t_full <- tt(fit9); t_no <- tt(m_nobmi)[names(t_full)]
 tibble(Term = lab(names(t_full)), `CMSI` = t_full, `Without BMI` = t_no,
        `Rank, CMSI` = rank(-t_full), `Rank, without BMI` = rank(-t_no)) |>
   arrange(`Rank, CMSI`) |>
   kable(digits = c(0, 2, 2, 0, 0))
-rho_3 <- cor(y8, d13$y3, method = "spearman")
-st_nobmi <- rbind(CMSI = fit8$stats[c("Model L.R.", "rho", "R2")],
-                  `Without BMI` = m_nobmi$stats[c("Model L.R.", "rho", "R2")])
+rho_3 <- cor(y9, d13$y3, method = "spearman")
+st_nobmi <- rbind(CMSI = fit9$stats[c("Model L.R.", "rho", "R2")],
+                  `Without BMI` = m_nobmi$stats[c("Model L.R.", "rho", "R2")]) 
 ```
 
 The two outcomes correlate at ρ = `r f(rho_3, 3)`. Without the BMI component
@@ -903,181 +1021,406 @@ the apparent rank correlation falls from `r f(st_nobmi[1, "rho"], 3)` to
 `r f(st_nobmi[2, "R2"], 3)`, so a sizeable part of the apparent fit is the
 prediction of BMI from body composition.
 
-* **Body fat mass collapses** from the top rank to near zero.
-* **WHR holds**: the metabolic part of adiposity is carried by fat
+* **Body fat mass collapses** from second place to near zero.
+* **WHR holds.** The metabolic part of adiposity is carried by fat
   distribution, not by fat mass.
-* **The omics findings hold**: Gln/Glu, oleoylcarnitine, hippurate, BCAA/AAA,
-  1,5-anhydroglucitol and bilirubin keep their χ² and rise in rank, as does
-  HbA1c.
-* RDW, PC 28:1, CRP, antihypertensive use and sleep lose part of their χ²,
-  so part of their association runs through BMI. HEI gains, consistent with
-  its route through HDL and glucose (@sec-diet).
+* **Centre and the omics findings hold.** Centre, LPE 16:0, Gln/Glu, PC 28:1,
+  oleoylcarnitine, 1,5-anhydroglucitol, LPC 20:0 and vitamin D keep or gain χ²,
+  as does the stress index.
+* **Partly through BMI.** RDW, hippurate, HbA1c and sleep lose part of their
+  χ², so part of their association runs through BMI.
 
-The device block's increment and the top rank of body fat mass should
+The device block's increment and the high rank of body fat mass should
 therefore be read as partly measuring the overlap between predictors and the
 BMI component, not metabolic risk beyond BMI.
 
 # The diet indices {#sec-diet}
 
-In the model, the Healthy Eating Index (HEI) runs positive and the Dietary
-Inflammatory Index (DII) negative with the CMSI: a better reported diet goes
-with a worse metabolic profile. This section asks whether that is present
-without adjustment, which components carry it, and whether medication or the
-objective plant-food biomarker (hippurate) explain it.
+Earlier versions of the model used DII and HEI values that contained the
+errors described in @sec-methods. With those values both indices were selected
+and both ran against expectation: a more inflammatory or less healthy reported
+diet went with a *better* metabolic profile. This section compares those values
+with the rebuilt ones, examines whether the centres agree, and checks whether
+energy misreporting changes the picture.
 
 ```{r}
 #| label: diet-prep
 #| eval: true
-boot_rho <- function(a, b, id, B = 2000) {
-  ix <- split(seq_along(id), id); ids <- names(ix)
-  r <- replicate(B, { i <- unlist(ix[sample(ids, replace = TRUE)], use.names = FALSE)
-                      cor(a[i], b[i], method = "spearman") })
-  c(rho = cor(a, b, method = "spearman"), lo = unname(quantile(r, 0.025)),
-    hi = unname(quantile(r, 0.975)))
+DIET <- tibble(id = id9, site = dat5$site, y = y9,
+               DII_before = dat4$Total_DII, DII_after = dat5$Total_DII,
+               HEI_before = dat4$HEI_scaled, HEI_after = dat5$HEI_scaled)
+IDX4 <- c("DII_before", "DII_after", "HEI_before", "HEI_after")
+rho_s <- function(x, y) cor(x, y, method = "spearman", use = "complete.obs")
+psite <- function(df, x, z = NULL, yv = "y") {          # ranks residualised on centre (and z)
+  X <- model.matrix(reformulate(c("site", z)), data = df)
+  cor(lm.fit(X, rank(df[[x]]))$residuals, lm.fit(X, rank(df[[yv]]))$residuals)
 }
-ci_txt <- function(x) sprintf("%.3f (%.3f to %.3f)", x[["rho"]], x[["lo"]], x[["hi"]])
-MEDS <- names(dat4)[CFG8$blocks[["meds"]]]
-d14  <- d13
-d14[setdiff(MEDS, names(d14))] <- dat4[setdiff(MEDS, names(d14))]
-MEDS <- MEDS[vapply(MEDS, function(v) length(unique(na.omit(d14[[v]]))) > 1, logical(1))]
+boot_stat <- function(df, stat, B = 2000) {              # cluster bootstrap on participants
+  ix <- split(seq_len(nrow(df)), df$id); ids <- names(ix)
+  r  <- replicate(B, stat(df[unlist(ix[sample(ids, replace = TRUE)], use.names = FALSE), , drop = FALSE]))
+  c(est = stat(df), lo = unname(quantile(r, 0.025, na.rm = TRUE)),
+    hi = unname(quantile(r, 0.975, na.rm = TRUE)))
+}
+ci3 <- function(x) sprintf("%.3f (%.3f to %.3f)", x[["est"]], x[["lo"]], x[["hi"]])
+DIET$key <- KEY5
+DIET$imputed <- imp_model 
 ```
 
 ```{r}
-#| label: tbl-diet-rho
-#| tbl-cap: "Marginal Spearman correlations with cluster-bootstrap 95 % CIs (participants resampled, 2,000 resamples)."
+#| label: tbl-diet-ba
+#| tbl-cap: "Spearman correlation of each index with the CMSI, for the values used up to the previous model and for the rebuilt values, on all model visits: marginal, and within centre (ranks residualised on centre). Cluster-bootstrap 95 % CIs (participants resampled, 2,000 resamples)."
 #| eval: true
-set.seed(20261109)
-tibble(Pair = c("HEI vs CMSI", "DII vs CMSI", "HEI vs DII"),
-       `ρ (95 % CI)` = c(ci_txt(boot_rho(d14$HEI_scaled, y8, id8)),
-                         ci_txt(boot_rho(d14$Total_DII, y8, id8)),
-                         ci_txt(boot_rho(d14$HEI_scaled, d14$Total_DII, id8)))) |>
+set.seed(20261202)
+VER <- c(before = "Used up to the previous model", after = "Rebuilt (this model)")
+tibble(index = IDX4) |>
+  mutate(Index = sub("_.*", "", index), Version = VER[sub(".*_", "", index)],
+         Marginal = map_chr(index, \(i) ci3(boot_stat(DIET, \(d) rho_s(d[[i]], d$y)))),
+         `Within centre` = map_chr(index, \(i) ci3(boot_stat(DIET, \(d) psite(d, i))))) |>
+  select(Index, Version, Marginal, `Within centre`) |>
+  kable() 
+``` 
+
+```{r}
+#| label: fig-diet-centre
+#| fig-cap: "Spearman correlation of each index with the CMSI within each centre, with 95 % cluster-bootstrap intervals; top row of each panel: the within-centre correlation on all visits. Interaction P: index × centre in a proportional-odds model, cluster-robust Wald test (4 d.f.)."
+#| eval: true
+#| fig-width: 10
+#| fig-height: 7
+set.seed(20261202)
+SITES <- levels(DIET$site)
+per_site <- crossing(index = IDX4, site = c("All (within centre)", SITES)) |>
+  mutate(res = map2(index, site, \(i, s) {
+    if (s == "All (within centre)") c(boot_stat(DIET, \(d) psite(d, i)), n = nrow(DIET))
+    else { d <- filter(DIET, site == s); c(boot_stat(d, \(x) rho_s(x[[i]], x$y)), n = nrow(d)) }
+  }),
+  est = map_dbl(res, "est"), lo = map_dbl(res, "lo"), hi = map_dbl(res, "hi"),
+  n = map_dbl(res, "n")) |>
+  select(-res)
+assign("ddD", datadist(DIET[, c("site", "y", IDX4)]), envir = globalenv()); options(datadist = "ddD")
+inter <- map_dfr(IDX4, \(i) {
+  m <- robcov(orm(as.formula(sprintf("y ~ %s * site", i)), data = DIET, x = TRUE, y = TRUE),
+              cluster = DIET$id)
+  a <- anova(m); r <- grep(" \\* site", rownames(a))[1]
+  tibble(index = i, chi2 = a[r, "Chi-Square"], df = a[r, "d.f."], P = a[r, "P"])
+})
+options(datadist = "dd")
+IDX_LAB <- c(DII = "Dietary Inflammatory Index (DII)", HEI = "Healthy Eating Index (HEI)")
+VER_LAB <- c(before = "Used up to the previous model", after = "Rebuilt (this model)")
+per_site |>
+  separate(index, c("idx", "version"), sep = "_") |>
+  left_join(inter |> separate(index, c("idx", "version"), sep = "_") |>
+              transmute(idx, version, P_int = P), by = c("idx", "version")) |>
+  mutate(idx = factor(idx, names(IDX_LAB), IDX_LAB),
+         version = factor(version, names(VER_LAB), VER_LAB),
+         site = factor(site, rev(c("All (within centre)", SITES))),
+         pooled = site == "All (within centre)") |>
+  ggplot(aes(est, site)) +
+  geom_vline(xintercept = 0, linetype = 2, colour = "grey50") +
+  geom_pointrange(aes(xmin = lo, xmax = hi, shape = pooled, colour = pooled), size = 0.4) +
+  geom_text(aes(x = 1, label = sprintf("n = %d", as.integer(n))), hjust = 1, size = 2.8, colour = "grey40") +
+  geom_text(data = \(d) distinct(d, idx, version, P_int),
+            aes(x = -1, y = Inf, label = sprintf("interaction P = %.2f", P_int)),
+            inherit.aes = FALSE, hjust = 0, vjust = 1.5, size = 3) +
+  scale_colour_manual(values = c(`FALSE` = "grey30", `TRUE` = "black"), guide = "none") +
+  scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 18), guide = "none") +
+  scale_x_continuous(limits = c(-1, 1), breaks = seq(-1, 1, 0.25)) +
+  facet_grid(version ~ idx) +
+  labs(x = "Spearman rho with the CMSI (95 % cluster-bootstrap interval)", y = NULL) +
+  ggstatsplot::theme_ggstatsplot() +
+  theme(panel.spacing = unit(2, "lines")) 
+```
+
+```{r}
+#| label: tbl-diet-misrep
+#| tbl-cap: "Rebuilt indices against the CMSI within centre, on visits with a diary: all diaries and plausible energy reporters only (Goldberg cut-offs for one person, PAL 1.55, BMR from fat-free mass), each also adjusted for log energy intake / BMR. Cluster-bootstrap 95 % CIs."
+#| eval: true
+mr <- read_csv(MISREP_CSV, col_types = cols(.default = "c")) |>
+  transmute(key = paste(nk(ID), nk(visit)), status, EI_BMR = as.numeric(EI_BMR))
+DM <- DIET |> left_join(mr, by = "key") |>
+  filter(!imputed, !is.na(status)) |> mutate(log_EI_BMR = log(EI_BMR))
+set.seed(20261130)
+crossing(Index = c("DII", "HEI"), Rows = c("All diaries", "Plausible reporters")) |>
+  mutate(df = map(Rows, \(r) if (r == "All diaries") DM else filter(DM, status == "plausible")),
+         n = map_int(df, nrow),
+         `Within centre` = map2_chr(Index, df, \(i, d) ci3(boot_stat(d, \(x) psite(x, paste0(i, "_after"))))),
+         `+ log EI/BMR` = map2_chr(Index, df, \(i, d)
+           ci3(boot_stat(d, \(x) psite(x, paste0(i, "_after"), "log_EI_BMR"))))) |>
+  select(-df) |>
   kable()
+misrep_site <- DM |> count(site, status) |>
+  pivot_wider(names_from = status, values_from = n, values_fill = 0) 
 ```
 
 ```{r}
-#| label: tbl-diet-path
-#| tbl-cap: "Coefficient of each index as covariates are added (unpenalised proportional-odds models, linear terms, cluster-robust SE). The last step adds the other index."
+#| label: tbl-misrep-site
+#| tbl-cap: "Energy-reporting status by centre (visits with a diary)."
 #| eval: true
-path <- function(x, other) {
-  steps <- list("Marginal" = character(), "+ age, sex" = c("age", "gender"),
-                "+ adiposity (body fat mass, WHR)" = c("age", "gender", "bfm", "whr"),
-                "+ HbA1c" = c("age", "gender", "bfm", "whr", "HbA1c_Perc"),
-                "+ medications" = c("age", "gender", "bfm", "whr", "HbA1c_Perc", MEDS),
-                "+ other index" = c("age", "gender", "bfm", "whr", "HbA1c_Perc", MEDS, other))
-  t(vapply(steps, function(cv) {
-    m <- robcov(orm(reformulate(c(x, cv), response = "y"), data = d14, x = TRUE, y = TRUE),
-                cluster = id8)
-    b <- unname(coef(m)[x]); se <- unname(sqrt(diag(vcov(m)))[x])
-    c(coef = b, se = se, P = 2 * pnorm(-abs(b / se)))
-  }, numeric(3)))
-}
-ph <- path("HEI_scaled", "Total_DII"); pd <- path("Total_DII", "HEI_scaled")
-tibble(Step = rownames(pd),
-       `DII coef (SE)` = sprintf("%.3f (%.3f)", pd[, "coef"], pd[, "se"]), `DII P` = pd[, "P"],
-       `HEI coef (SE)` = sprintf("%.4f (%.4f)", ph[, "coef"], ph[, "se"]), `HEI P` = ph[, "P"]) |>
-  kable(digits = 4)
+kable(misrep_site) 
+```
+
+* **The earlier association was an artefact of the diet data.** The values
+  used up to the previous model correlate negatively with the CMSI (DII) or
+  positively (HEI). The rebuilt indices correlate with it at about zero,
+  marginally and within centre (@tbl-diet-ba).
+  * The rebuilt and earlier values agree only moderately (ρ
+    `r f(rho_s(DIET$DII_before, DIET$DII_after), 2)` for DII,
+    `r f(rho_s(DIET$HEI_before, DIET$HEI_after), 2)` for HEI).
+  * The rebuilt indices correlate with each other at
+    `r f(rho_s(DIET$DII_after, DIET$HEI_after), 2)`.
+* **The rebuilt HEI is more valid.** It tracks reported fruit and vegetable
+  intake and urinary hippurate, the objective plant-food marker, better than
+  the earlier HEI.
+* **Neither index is selected.** In the bootstrap, each is selected in about
+  `r pc("Total_DII")` % of replicates.
+* **The centres agree** (@fig-diet-centre).
+  * For HEI, and for DII before the rebuild, there is no evidence of
+    heterogeneity.
+  * For the rebuilt DII, the interaction P is
+    `r f(inter$P[inter$index == "DII_after"], 3)`. This is driven by one
+    positive (CBG) and one negative (UVEG) centre, each with 30–50 visits.
+    Over four interaction tests, and with about one of twenty per-centre
+    intervals expected to exclude zero by chance, this is weak evidence and is
+    not interpreted.
+* **Energy misreporting is common but does not change the conclusion**
+  (@tbl-diet-misrep).
+  * `r sum(DM$status == "under")` of `r nrow(DM)` diaries fall below the
+    Goldberg cut-off, more often at AUTH, CBG and Cork (@tbl-misrep-site).
+  * Among plausible reporters the HEI estimate is unchanged.
+  * The DII estimate moves negative, but its interval includes zero.
+  * Under-reporting falls with adiposity, as expected.
+* **Interpretation.** With correctly built indices, self-reported diet quality
+  and inflammatory potential carry no association with the CMSI in this
+  cohort, and add nothing to its prediction. Hippurate, a urinary measurement,
+  is unaffected by the rebuild and remains inversely associated with the index.
+
+# Centre and age {#sec-centre}
+
+Centre is forced into the model. It is the fourth-ranked term
+(@tbl-terms), mainly because the AUTH participants have a lower index than
+those of the other four centres at the same values of the other predictors
+(@fig-pe-base).
+
+Older age goes with a lower CMSI, marginally and, more so, within centre. A
+higher index might be expected with age, so this section asks where the
+inverse association comes from.
+
+```{r}
+#| label: age-prep
+#| eval: true
+MEDS <- names(dat5)[CFG9$blocks[["meds"]]]
+yes  <- function(x) if (is.numeric(x)) x > 0 else tolower(as.character(x)) %in% c("yes", "y", "1", "true")
+AGE <- tibble(id = id9, site = dat5$site, age = dat5$age, sex = dat5$gender, y = y9,
+              bfm = dat5$bfm, whr = dat5$whr, HbA1c = dat5$HbA1c_Perc) |>
+  bind_cols(as_tibble(COMP[j, D_NAMES])) |>
+  bind_cols(map_dfc(set_names(MEDS), \(m) yes(dat5[[m]]))) |>
+  mutate(any_med = if_any(all_of(MEDS))) 
 ```
 
 ```{r}
-#| label: tbl-diet-comp
-#| tbl-cap: "Which components carry each index's association with the CMSI: exact shares of the covariance with log CMSI, and Spearman ρ with each component score (cluster-bootstrap 95 % CI)."
+#| label: tbl-age-cor
+#| tbl-cap: "Spearman correlation of age with the CMSI (all visits, by sex, within each centre), with each CMSI component (within centre), and with adiposity and HbA1c."
 #| eval: true
-set.seed(20261109)
-comp_tab <- function(x) {
-  xv <- d14[[x]]; tot <- cov(xv, d14$lCMSI)
-  vapply(D_NAMES, function(k) {
-    r <- boot_rho(xv, exp(d14[[paste0("l", k)]]), id8)
-    c(share = 100 * (cov(xv, d14[[paste0("l", k)]]) / 4) / tot, r)
-  }, numeric(4))
-}
-cd <- comp_tab("Total_DII"); ch <- comp_tab("HEI_scaled")
-tibble(Component = c("BMI", "Triglycerides", "HDL", "Glucose"),
-       `DII share (%)` = cd["share", ], `DII ρ (95 % CI)` = apply(cd[-1, ], 2, ci_txt),
-       `HEI share (%)` = ch["share", ], `HEI ρ (95 % CI)` = apply(ch[-1, ], 2, ci_txt)) |>
-  kable(digits = 1)
+w_age <- function(df, v) psite(df, "age", yv = v)
+bind_rows(
+  tibble(What = "CMSI", Rows = c("all visits", "all visits, within centre", "women", "men"),
+         rho = c(rho_s(AGE$age, AGE$y), w_age(AGE, "y"),
+                 with(filter(AGE, sex == "Female"), rho_s(age, y)),
+                 with(filter(AGE, sex == "Male"), rho_s(age, y)))),
+  tibble(What = "CMSI", Rows = paste("centre", levels(AGE$site)),
+         rho = map_dbl(levels(AGE$site), \(s) with(filter(AGE, site == s), rho_s(age, y)))),
+  tibble(What = c("BMI component", "Triglyceride component", "HDL component", "Glucose component"),
+         Rows = "within centre", rho = map_dbl(D_NAMES, \(v) w_age(AGE, v))),
+  tibble(What = c("Body fat mass", "WHR", "HbA1c"), Rows = "all visits",
+         rho = c(rho_s(AGE$age, AGE$bfm), rho_s(AGE$age, AGE$whr), rho_s(AGE$age, AGE$HbA1c)))) |>
+  kable(digits = 3) 
 ```
 
 ```{r}
-#| label: tbl-diet-other
-#| tbl-cap: "Partial Spearman correlation of each index with the CMSI given the other index, and correlations with urinary hippurate (measured values only); cluster-bootstrap 95 % CIs."
+#| label: age-med-prep
 #| eval: true
-pspear1 <- function(a, b, z) { rz <- rank(z)
-  cor(resid(lm(rank(a) ~ rz)), resid(lm(rank(b) ~ rz))) }
-boot_p1 <- function(a, b, z, id, B = 2000) {
-  ix <- split(seq_along(id), id); ids <- names(ix)
-  r <- replicate(B, { i <- unlist(ix[sample(ids, replace = TRUE)], use.names = FALSE)
-                      pspear1(a[i], b[i], z[i]) })
-  c(rho = pspear1(a, b, z), lo = unname(quantile(r, 0.025)), hi = unname(quantile(r, 0.975)))
+set.seed(20261202)
+age_rho <- tibble(Rows = c("all visits", "no medication", "any medication"),
+                  n = c(nrow(AGE), sum(!AGE$any_med), sum(AGE$any_med)),
+                  `ρ (95 % CI)` = c(ci3(boot_stat(AGE, \(d) w_age(d, "y"))),
+                                    ci3(boot_stat(filter(AGE, !any_med), \(d) w_age(d, "y"))),
+                                    ci3(boot_stat(filter(AGE, any_med), \(d) w_age(d, "y")))))
+assign("ddA", datadist(AGE), envir = globalenv()); options(datadist = "ddA")
+age_coef <- function(rhs) {
+  m <- robcov(orm(reformulate(rhs, response = "y"), data = AGE, x = TRUE, y = TRUE), cluster = AGE$id)
+  b <- coef(m)[["age"]]; se <- sqrt(vcov(m)["age", "age"])
+  tibble(OR = exp(10 * b), lo = exp(10 * (b - 1.96 * se)), hi = exp(10 * (b + 1.96 * se)),
+         P = 2 * pnorm(-abs(b / se)))
 }
-set.seed(20261109)
-meas <- !is.na(dat4$Hippuric_Acid_ttp); hx <- d14$Hippuric_Acid_ttp
-tibble(Correlation = c("HEI vs CMSI, given DII", "DII vs CMSI, given HEI",
-                       sprintf("HEI vs hippurate (n = %d)", sum(meas)),
-                       sprintf("DII vs hippurate (n = %d)", sum(meas)),
-                       sprintf("CMSI vs hippurate (n = %d)", sum(meas))),
-       `ρ (95 % CI)` = c(ci_txt(boot_p1(d14$HEI_scaled, y8, d14$Total_DII, id8)),
-                         ci_txt(boot_p1(d14$Total_DII, y8, d14$HEI_scaled, id8)),
-                         ci_txt(boot_rho(d14$HEI_scaled[meas], hx[meas], id8[meas])),
-                         ci_txt(boot_rho(d14$Total_DII[meas], hx[meas], id8[meas])),
-                         ci_txt(boot_rho(y8[meas], hx[meas], id8[meas])))) |>
-  kable()
+age_or <- bind_rows(
+  `sex, centre` = age_coef(c("age", "sex", "site")),
+  `+ medication` = age_coef(c("age", "sex", "site", MEDS)),
+  `+ body fat mass, WHR, HbA1c` = age_coef(c("age", "sex", "site", MEDS, "bfm", "whr", "HbA1c")),
+  .id = "Adjusted for")
+m_int <- robcov(orm(y ~ age * any_med + sex + site, data = AGE, x = TRUE, y = TRUE), cluster = AGE$id)
+a_int <- anova(m_int)
+p_int <- a_int[grep("age \\* any_med", rownames(a_int))[1], "P"]
+options(datadist = "dd") 
 ```
 
-* **The reversal is in the raw data and is carried by DII.** DII correlates
-  negatively with the CMSI without adjustment, and its coefficient grows with
-  adjustment and never changes sign. HEI is weakly positive and adds nothing
-  once DII is known; HEI and DII correlate negatively, as they should.
-* **It runs through the lipid components.** Triglycerides carry about half of
-  the DII–CMSI covariance and HDL about a third; BMI and glucose carry little.
-  A higher DII goes with lower triglycerides and higher HDL.
-* **Neither adiposity nor medication explains it.** Adjusting for body fat
-  mass and WHR strengthens the DII coefficient, which argues against
-  obesity-linked under-reporting; adding medication use attenuates it by about
-  12 %.
-* **The self-reported indices barely track hippurate**, the objective
-  plant-food biomarker, while hippurate itself relates to the CMSI in the
-  expected direction.
-* **Interpretation.** In the DII, fat is scored more pro-inflammatory than
-  carbohydrate and fibre strongly anti-inflammatory, while replacing
-  carbohydrate with fat lowers triglycerides and raises HDL in feeding trials
-  (Mensink 2003). A higher-fat, lower-carbohydrate diet would therefore raise
-  the DII and improve the two lipid components that dominate the CMSI. This is
-  a hypothesis; macronutrient intakes would be needed to test it. The diet
-  block contributes to prediction and is not interpreted causally.
+```{r}
+#| label: tbl-age-rho
+#| tbl-cap: "Age against the CMSI within centre, in all visits and in visits without and with any recorded medication (Spearman ρ, cluster-bootstrap 95 % CI)."
+#| eval: true
+kable(age_rho) 
+```
+
+```{r}
+#| label: tbl-age-or
+#| tbl-cap: "Odds ratio for a higher CMSI per 10 years of age (unpenalised proportional-odds models, cluster-robust), with three adjustment sets."
+#| eval: true
+age_or |> mutate(`OR per 10 years (95 % CI)` = sprintf("%.2f (%.2f–%.2f)", OR, lo, hi)) |>
+  select(`Adjusted for`, `OR per 10 years (95 % CI)`, P) |>
+  kable(digits = 4) 
+```
+
+* **Not a centre artefact.** The inverse association is present in every
+  centre (@tbl-age-cor).
+* **It runs through the BMI, triglyceride and HDL components.** The glucose
+  component does not fall with age, and HbA1c rises with age as expected.
+* **Treatment does not explain it** (@tbl-age-rho, @tbl-age-or).
+  * The association is present in participants without recorded medication.
+  * Age and medication do not interact (P = `r f(p_int, 2)`).
+  * Adjusting for medication moves the age odds ratio *away* from 1.
+    Medicated participants are older and have a higher index, so medication
+    marks risk rather than lowering the index.
+  * Blood pressure is not a CMSI component.
+  * Glucose-lowering drugs were not recorded, but glucose does not carry the
+    age effect.
+* **The model's age effect is larger than the unadjusted one** because HbA1c
+  and medication rise with age and go with a higher index; conditioning on
+  them pushes the age coefficient down.
+* **The most likely explanation is selection at recruitment,** which the data
+  cannot separate from a real effect. Two candidates:
+  * inclusion on overweight or a risk profile admits younger participants only
+    if they are more adipose and dyslipidaemic;
+  * older volunteers for a diet study are a health-conscious group.
+* **Age is therefore reported** as a property of this cohort, not as a
+  protective effect.
 
 # Acylcarnitines {#sec-acyl}
 
-All eight acylcarnitines left after redundancy reduction pass the screen, but
-most add almost nothing in the final model.
+```{r}
+#| label: acyl-prep
+#| eval: true
+acyl_scr <- full_v9$objects$screens[["acylCar"]]
+n_acyl_pass <- sum(acyl_scr$q < CFG9$fdr_alpha, na.rm = TRUE) 
+```
+
+`r n_acyl_pass` of the `r nrow(acyl_scr)` acylcarnitines left after redundancy
+reduction pass the screen, but most add little in the final model.
 
 ```{r}
 #| label: tbl-acyl-screen
 #| tbl-cap: "Full-data acylcarnitine screen: each candidate tested alone, adjusted for the base terms and the survivors of earlier blocks; BH q within the block (threshold 0.2)."
 #| eval: true
-full_v8$objects$screens[["acylCar"]] |>
+acyl_scr |>
   transmute(Acylcarnitine = lab(rep), beta = beta, p = p, q = q,
-            Selected = ifelse(q < CFG8$fdr_alpha, "yes", "")) |>
+            Selected = ifelse(q < CFG9$fdr_alpha, "yes", "")) |>
   arrange(p) |>
-  kable(digits = c(0, 2, 4, 4, 0))
+  kable(digits = c(0, 2, 4, 4, 0)) 
 ```
 
-* **Why all eight pass.** The screen tests each candidate on its own. The
+* **Why so many pass.** The screen tests each candidate on its own. The
   acylcarnitines form three correlated groups (acetyl with oleoyl; short-chain
   C3–C5; long-chain), and each weak member, tested alone, carries part of the
-  shared signal. Two pass at q < 0.05, six at q < 0.1 and all eight at the
-  lenient within-block threshold of 0.2.
-* **Only acetyl- and oleoylcarnitine carry signal in the model.** Jointly they
-  give the χ² in @tbl-pooled; the other six, jointly and given the pair, add
-  nothing. The test of all eight is larger than the two subset tests combined
-  because it also counts the signal the pair and the six share, which neither
-  subset shows with the other held fixed; it is not a measure of the
-  acylcarnitine effect.
-* In the bootstrap, resamples select about three or four acylcarnitines on
-  average, and only acetyl- and oleoylcarnitine are reproducible. The block's
-  corrected increment is about 0.03.
-* All eight associate inversely with the index. The protective association of
-  acetyl- and oleoylcarnitine is confined to the upper part of their
-  distributions (@fig-pe-acylcar).
+  shared signal past the lenient within-block threshold of 0.2.
+* **The pair carries the signal.** Acetyl- and oleoylcarnitine jointly give
+  χ² = `r f(jt["Acylcarnitines: acetyl + oleoyl", "chi2"], 1)` on
+  `r jt["Acylcarnitines: acetyl + oleoyl", "df"]` d.f. Given the pair, the
+  others selected give χ² = `r f(jt["Acylcarnitines: the others selected", "chi2"], 1)`
+  on `r jt["Acylcarnitines: the others selected", "df"]` d.f.
+  (P = `r f(jt["Acylcarnitines: the others selected", "P"], 3)`).
+  * The test of all selected acylcarnitines is larger than the two subset
+    tests combined, because it also counts the signal the pair and the others
+    share.
+  * It is therefore not a measure of the acylcarnitine effect.
+* **Reproducibility.** In the bootstrap, resamples select about three
+  acylcarnitines on average. Acetyl- and oleoylcarnitine are the most often
+  selected (`r pc("Acetylcarnitine")` and `r pc("Oleoylcarnitine")` %). The
+  block's corrected increment is `r f(d_at("acylCar"), 3)`.
+* **Direction.** All selected acylcarnitines associate inversely with the
+  index, or not at all.
+
+# Lipid classes {#sec-lipclass}
+
+The bootstrap selects lipid species from correlated families, and the species
+selected changes between replicates. For each lipid class, the table compares
+the share of replicates selecting at least one species of the class with the
+selection frequency of the class's most stable single species.
+
+```{r}
+#| label: tbl-lipclass
+#| tbl-cap: "Lipid classes in the bootstrap: share of the 400 replicates selecting at least one species of the class, mean number selected per replicate, and the most stable single species."
+#| eval: true
+lip_class <- function(v) stringr::str_extract(v, "^[A-Z][a-z]+")       # Lpe16_0_0_0 -> "Lpe"
+CLASS_LAB <- c(Lpe = "LPE", Lpc = "LPC", Pc = "PC", Pe = "PE", Sm = "SM", Cer = "Cer",
+               Pi = "PI", Pg = "PG", Ps = "PS", Lpi = "LPI", Pco = "PC O-", Fa = "FA",
+               Car = "CAR (lipid panel)", Glc = "GlcCer")
+B_l      <- nrow(bt)
+sel_lip  <- lapply(bt$survivors_by_block,  \(x) x[["lip"]])
+cand_lip <- lapply(bt$candidates_by_block, \(x) x[["lip"]])
+all_cand <- unique(unlist(cand_lip))
+lip_fam <- map_dfr(sort(unique(lip_class(all_cand))), \(k) {
+  n_sel <- vapply(sel_lip, \(s) sum(lip_class(s) == k), integer(1))
+  sp    <- unlist(lapply(sel_lip, \(s) s[lip_class(s) == k]))
+  tibble(class = k, n_species = sum(lip_class(all_cand) == k),
+         any_selected = mean(n_sel > 0), mean_n_selected = mean(n_sel),
+         best_species = if (length(sp)) names(which.max(table(sp))) else NA_character_,
+         best_species_freq = if (length(sp)) max(table(sp)) / B_l else 0)
+}) |> arrange(desc(any_selected))
+lip_fam |>
+  filter(any_selected >= 0.05) |>
+  transmute(Class = coalesce(CLASS_LAB[class], class), `Species screened` = n_species,
+            `Any species selected (%)` = 100 * any_selected, `Mean selected` = mean_n_selected,
+            `Most stable species` = lab(best_species), `Its frequency (%)` = 100 * best_species_freq) |>
+  kable(digits = c(0, 0, 1, 2, 0, 1))
+lpe_n <- vapply(sel_lip, \(s) sum(lip_class(s) == "Lpe"), integer(1)) 
+```
+
+```{r}
+#| label: fig-lipclass
+#| fig-cap: "Lipid classes selected in at least 5 % of replicates: share of replicates selecting any species of the class against the most stable single species. A class share well above its best species means the class signal is stable while the species carrying it varies."
+#| eval: true
+#| fig-width: 8.5
+#| fig-height: !expr 1.6 + 0.55 * sum(lip_fam$any_selected >= 0.05)
+lip_fam |>
+  filter(any_selected >= 0.05) |>
+  mutate(cls = coalesce(CLASS_LAB[class], class),
+         cls = sprintf("%s (%d species; best: %s)", cls, n_species,
+                       vapply(best_species, \(v) if (is.na(v)) "-" else
+                                sub(" \\(.*\\)$", "", coalesce(LABELS[v], v)), character(1))),
+         cls = forcats::fct_reorder(cls, any_selected)) |>
+  pivot_longer(c(any_selected, best_species_freq), names_to = "what", values_to = "freq") |>
+  mutate(what = factor(what, c("best_species_freq", "any_selected"),
+                       c("Most stable single species", "Any species of the class"))) |>
+  ggplot(aes(freq, cls, fill = what)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.65) +
+  geom_text(aes(label = sprintf("%.0f%%", 100 * freq)), position = position_dodge(width = 0.7),
+            hjust = -0.15, size = 3) +
+  scale_x_continuous(labels = scales::percent, limits = c(0, 1.08), breaks = seq(0, 1, 0.2)) +
+  scale_fill_manual(values = c("grey70", BLOCK_COLS[["lip"]]), name = NULL,
+                    guide = guide_legend(reverse = TRUE)) +
+  labs(x = sprintf("Share of bootstrap replicates (B = %d)", B_l), y = NULL) +
+  ggstatsplot::theme_ggstatsplot() +
+  theme(legend.position = "bottom") 
+```
+
+* **LPC and PC: the signal is tied to one species.** LPC 20:0 and PC 28:1
+  carry most of their class's selection frequency.
+* **LPE: a class-level signal carried by changing species.** At least one LPE
+  is selected in `r f(100 * mean(lpe_n > 0), 0)` % of replicates, but no single
+  LPE in more than about 40 %. LPE 16:0, the full-data term, is selected in
+  only `r pc("Lpe16_0_0_0")` %; the other non-ether LPEs correlate strongly
+  with it. **LPE is therefore reported at class level.** It is the one lipid
+  class associated with a *higher* index.
+* **What this does not settle.** Class-level stability does not resolve the
+  data-quality question of @sec-lipqc. These are polar species with no
+  clinical counterpart to check against.
 
 # Visit-to-visit reproducibility {#sec-icc}
 
@@ -1090,84 +1433,100 @@ proxy for that person's usual level, which attenuates its associations.
 #| eval: true
 icc1 <- function(x, id) { a <- anova(lm(x ~ factor(id)))
   msb <- a$`Mean Sq`[1]; msw <- a$`Mean Sq`[2]; (msb - msw) / (msb + msw) }
-two <- names(which(table(id8) == 2)); k2 <- as.character(id8) %in% two
+two <- names(which(table(id9) == 2)); k2 <- as.character(id9) %in% two
 icc_vars <- c("bfm", "whr", "fatigue_index", "stress_index", "HbA1c_Perc", "TBIL",
-              "OH_Vit_D3", "Anhydroglucitol_aas", "Gln_Glu_Ratio_aas", "BCAA_AAA_Ratio_aas",
-              "Acetylcarnitine", "Oleoylcarnitine", "Hippuric_Acid_ttp",
-              "Lpc20_0", "Pc28_1", "LpeO18_1_0_0LpeP18_0_0_0")
-icc_vars <- intersect(icc_vars, names(d8))
-clin <- intersect(c(TRIG = "TRIG", HDL = "HDL", GLU = "GLU"), names(dat4))
+              "OH_Vit_D3", "ALT_AST_Ratio", "Anhydroglucitol_aas", "Gln_Glu_Ratio_aas",
+              "BCAA_AAA_Ratio_aas", "Acetylcarnitine", "Oleoylcarnitine", "Hippuric_Acid_ttp",
+              "Lpc20_0", "Pc28_1", "Lpe16_0_0_0")
+icc_vars <- intersect(icc_vars, names(d9))
+clin <- intersect(c(TRIG = "TRIG", HDL = "HDL", GLU = "GLU"), names(dat5))
 icc_tab <- bind_rows(
-  tibble(Variable = lab(icc_vars),
-         ICC = vapply(icc_vars, function(v) icc1(d8[[v]][k2], id8[k2]), numeric(1))),
-  if (length(clin)) tibble(Variable = paste("Clinical", clin, "(log)"),
-         ICC = vapply(clin, function(v) icc1(log(dat4[[v]][k2]), id8[k2]), numeric(1))))
-icc_tab |> arrange(desc(ICC)) |> kable(digits = 2, caption = NULL)
+  tibble(var = icc_vars, Variable = lab(icc_vars),
+         ICC = vapply(icc_vars, function(v) icc1(d9[[v]][k2], id9[k2]), numeric(1))),
+  if (length(clin)) tibble(var = clin, Variable = paste("Clinical", clin, "(log)"),
+         ICC = vapply(clin, function(v) icc1(log(dat5[[v]][k2]), id9[k2]), numeric(1))))
+icc_of <- function(v) f(icc_tab$ICC[icc_tab$var == v], 2)
+icc_tab |> arrange(desc(ICC)) |> select(Variable, ICC) |> kable(digits = 2) 
 ```
 
-The amino-acid, sugar and acylcarnitine measures are about as reproducible
-between visits as the clinical measures. Hippurate is moderately reproducible
-on the log scale. HbA1c's lower value reflects its narrow range in this
-cohort, and vitamin D's fits seasonal change between visits. The three
-selected lipid species are the least reproducible terms in the model.
+* **Omics panels.** The amino-acid, sugar and acylcarnitine measures are about
+  as reproducible between visits as the clinical measures. Hippurate is
+  moderately reproducible on the log scale.
+* **HbA1c and vitamin D.** HbA1c's lower value reflects its narrow range in
+  this cohort; vitamin D's fits seasonal change between visits.
+* **The three selected lipid species** (ICC: LPC 20:0 `r icc_of("Lpc20_0")`,
+  PC 28:1 `r icc_of("Pc28_1")`, LPE 16:0 `r icc_of("Lpe16_0_0_0")`) are among
+  the least reproducible terms in the model.
 
 # Lipidomics data quality {#sec-lipqc}
 
 The serum lipidomics panel was checked against the clinical lipid assays and
 for within-person agreement between visits.
 
-* The summed peak areas of the triglyceride species correlate with clinical
-  triglycerides at only ρ 0.16, and the summed cholesteryl esters with total
-  cholesterol at 0.15. The abundant TG species, which make up most of serum
-  triglyceride, do no better than minor ones.
-* The within-person agreement of the TG sum between visits is about zero
-  (ICC −0.11), against 0.76 for clinical triglycerides. A low-signal group of
-  about 20 samples does not explain this.
-* The triglyceride, diacylglycerol and cholesteryl-ester species were
-  therefore excluded from the candidates. None of them was in the model, and
-  the selected polar lipids did not change with their exclusion.
-* The polar classes (PC, SM, LPC, LPE) have no clinical counterpart to check
-  against. The three selected species have ICCs of 0.14–0.36 (@tbl-icc).
+* **Neutral lipids do not track the clinical assays.** The summed peak areas of
+  the triglyceride species correlate with clinical triglycerides at only
+  ρ 0.16, and the summed cholesteryl esters with total cholesterol at 0.15.
+  The abundant TG species, which make up most of serum triglyceride, do no
+  better than minor ones.
+* **They are not person-specific.** The within-person agreement of the TG sum
+  between visits is about zero (ICC −0.11), against 0.76 for clinical
+  triglycerides. A low-signal group of about 20 samples does not explain this.
+* **Exclusion.** The triglyceride, diacylglycerol and cholesteryl-ester species
+  were therefore excluded from the candidates. None of them had been selected,
+  and the selected polar lipids did not change with their exclusion.
+* **Polar classes.** PC, SM, LPC and LPE have no clinical counterpart to check
+  against. The three selected species are weakly reproducible (@tbl-icc).
   Confirmation of sample handling and normalisation has been requested from
   the laboratory.
 
-Until that is resolved, the three lipid terms (LPC 20:0, PC 28:1, LPE
-O-18:1/P-18:0) are reported with this caveat. The lipid block adds
-`r f(cum_at[["lip"]] - cum_at[["ttp"]], 3)` to the corrected ρ, so the model's
-performance does not depend on them.
+**Until that is resolved, the lipid terms are reported with this caveat.**
+The lipid block adds `r f(d_at("lip"), 3)` to the corrected ρ, the largest
+omics increment in this model. Performance therefore depends partly on these
+species, and their high rank (@tbl-terms) should not be over-read.
 
 # Summary {#sec-summary}
 
 * **Performance.** The model ranks participants by metabolic severity with an
-  optimism-corrected ρ of `r f(pv[["rho"]], 3)` and is well calibrated (slope
-  `r f(pv[["cal_slope"]], 2)`, intercept `r f(pv[["cal_intercept"]], 3)`); the
-  calibration curve has no significant nonlinearity.
-* **Routine versus omics.** Routine data (activity, diet, medication, device
-  and biochemistry) reach ρ = `r f(cum_at[["biochem"]], 3)`; the omics blocks
-  add `r f(cum_at[["lip"]] - cum_at[["biochem"]], 3)`, from the amino acids
-  and sugars (Gln/Glu, 1,5-anhydroglucitol, BCAA/AAA), acetyl- and
-  oleoylcarnitine, and urinary hippurate. HILIC adds nothing; lipids almost
-  nothing.
-* **Adiposity.** The top-ranked term, body fat mass, is mostly the index
-  predicting its own BMI component. WHR is the adiposity measure that carries
-  information beyond BMI, and it keeps its rank with the BMI component
-  removed. Lean mass carries no metabolic signal.
+  optimism-corrected ρ of `r f(pv[["rho"]], 3)` (R² `r f(pv[["R2"]], 3)`). It is
+  well calibrated: ordinal slope `r f(pv[["Slope"]], 2)`; calibration slope
+  `r f(pv[["cal_slope"]], 2)` and intercept `r f(pv[["cal_intercept"]], 3)` at
+  the median; the calibration curve follows the diagonal across the range.
+* **Centre** is forced into the model and carries most of the base block's
+  information; AUTH participants have a lower index.
+* **Routine versus omics.** Routine data (activity, device and biochemistry,
+  with the base block) reach ρ = `r f(cum_at[["biochem"]], 3)`. The omics
+  blocks add `r f(cum_at[["lip"]] - cum_at[["biochem"]], 3)`, from:
+  * the amino acids and sugars (Gln/Glu, 1,5-anhydroglucitol, BCAA/AAA);
+  * acetyl- and oleoylcarnitine;
+  * urinary hippurate;
+  * three polar lipid species (LPC 20:0, PC 28:1, LPE 16:0).
+
+  HILIC adds nothing.
+* **Adiposity.** Body fat mass is mostly the index predicting its own BMI
+  component. WHR is the adiposity measure that carries information beyond BMI,
+  and it keeps its rank with the BMI component removed. Lean mass carries no
+  metabolic signal.
 * **Sex** is not a predictor once the HDL component uses sex-specific
   thresholds.
 * **Thresholds.** HbA1c (above about 5.4 %) and BCAA/AAA (above about 2.4)
-  act only in the upper part of their ranges; acetyl- and oleoylcarnitine are
-  protective only above their lower quartiles.
-* **Inverse associations** with the index: hippurate (dose–response over its
-  whole range), Gln/Glu, 1,5-anhydroglucitol, bilirubin, vitamin D and
-  device-measured sleep.
-* **Diet.** The reported diet indices run against expectation, carried by DII
-  through the lipid components; this is an association useful for prediction,
-  not a protective effect of an inflammatory diet.
-* **Unexplained.** Positive associations of albumin and sodium, each
-  consistent with its marginal association and not driven by any single
-  covariate.
-* **Data quality.** The neutral-lipid classes were excluded; the selected
-  polar lipids carry a caveat pending the laboratory's confirmation.
+  act mainly in the upper part of their ranges.
+* **Inverse associations with the index:**
+  * hippurate (dose–response over its whole range);
+  * Gln/Glu, 1,5-anhydroglucitol, bilirubin, vitamin D;
+  * device-measured sleep;
+  * acetyl- and oleoylcarnitine, LPC 20:0 and PC 28:1.
+* **Age** is inversely associated with the index in every centre. This is not
+  explained by treatment, and most likely reflects selection at recruitment.
+* **Diet.** With correctly built diet indices, neither the DII nor the HEI is
+  associated with the index or selected. The reversed associations of earlier
+  versions came from errors in the diet data. Energy misreporting is common
+  but does not change this.
+* **Lipids.** LPE is a stable class-level signal (higher LPE, higher index);
+  LPC 20:0 and PC 28:1 are inversely associated. The lipid block contributes
+  more than before, so the pending laboratory confirmation of the polar-lipid
+  data matters for the model's performance.
+* **Unexplained.** The positive association of sodium, which is consistent
+  with its marginal association.
 
 ```{r}
 #| label: session
