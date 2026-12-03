@@ -263,11 +263,7 @@ sm_full_v9$performance |>
   kable(digits = 3)
 ```
 
-The corrected rank correlation between predicted and observed index is
-`r f(pv[["rho"]], 3)` (apparent `r f(pa[["rho"]], 3)`), and the corrected R²
-`r f(pv[["R2"]], 3)`. The corrected ordinal calibration slope of
-`r f(pv[["Slope"]], 2)` shows that the selected penalty corrects for the overshrinkage of the
-apparent fit (slope `r f(pa[["Slope"]], 2)`).
+The corrected rank correlation between predicted and observed index is `r f(pv[["rho"]], 3)` (apparent `r f(pa[["rho"]], 3)`), and the corrected R² `r f(pv[["R2"]], 3)`. The corrected ordinal calibration slope of `r f(pv[["Slope"]], 2)` shows that the penalty is of the right size: it removes the overfitting without over-shrinking out of sample. On the fitting data the shrunken predictions look compressed (apparent slope `r f(pa[["Slope"]], 2)`).
 
 ```{r}
 #| label: fig-calibration
