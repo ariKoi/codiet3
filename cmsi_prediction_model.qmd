@@ -343,7 +343,7 @@ boot_l <- dplyr::bind_rows(boot_full_v9$boot$block_increments, .id = "replicate"
   dplyr::mutate(block = blk_x[block])
 gg_block_increments(inc_l, metric = "rho", boot_inc = boot_l,
                     theme_fn = ggstatsplot::theme_ggstatsplot, nvars = "both",
-                    base_n = length(CFG9$blocks[[1]])) 
+                    base_n = length(CFG9$blocks[[1]])) + theme(axis.title.x = element_text(margin = margin(t = 12)))
 ```
 
 ```{r}
