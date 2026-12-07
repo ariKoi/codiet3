@@ -14,7 +14,7 @@ editor_options:
 # contain full_v9, boot_full_v9, sm_full_v9, dat4 (diet values up to v8), dat5
 # (v9 data), CFG9 and CFG (the v9 configuration with the re-tuned penalty), and
 # the plotting functions used below.
-load("/Users/macbookpro/Desktop/Rprojects/codiet3/.RData", envir = globalenv())  
+load("/Users/macbookpro/Desktop/Rprojects/codiet3/.RData", envir = globalenv())   
 ```
 
 ```{r}
@@ -144,7 +144,7 @@ two visits each (V1 and V3), recruited at five centres:
 
 * AUTH `r site1[["AUTH"]]` visits;
 * CBG `r site1[["CBG"]]`;
-* Cork `r site1[["CORK"]]`;
+* CORK `r site1[["CORK"]]`;
 * ICL `r site1[["ICL"]]`;
 * UVEG `r site1[["UVEG"]]`.
 
@@ -356,7 +356,7 @@ gg_block_profile(sm_full_v9$block_increments,
                  stab = sm_full_v9$stability_by_block,
                  prep = full_v9$result$prep[[1]],
                  theme_fn = ggstatsplot::theme_ggstatsplot,
-                 axis_size = 1.2, caption_size = 0.9, label_size = 3, strip_size = 1) + scale_y_discrete(labels = BLK_SHORT)  
+                 axis_size = 1.2, caption_size = 0.9, label_size = 3, strip_size = 1) + scale_y_discrete(labels = BLK_SHORT)   
 ```
 
 * **Most of the base block's value is centre.** The base block reaches a
@@ -417,7 +417,7 @@ gg_stability(sm_full_v9$stability_by_block, min_freq = 0.4,
 
 ```{r}
 #| label: fig-cond
-#| fig-cap: "Selection frequency split into availability (the variable survived redundancy reduction and became a candidate) and selection given availability, for the device, biochemical and omics blocks with at least one selection."
+#| fig-cap: "Selection frequency split into availability (the variable survived redundancy reduction and became a candidate) and selection given availability, for the body composition and HRV, biochemistry and omics blocks with at least one selection."
 #| eval: true
 #| fig-width: 10.2
 #| fig-height: !expr rows_h(30)
@@ -720,11 +720,12 @@ nb <- function(b) length(blocks_model[[b]])
 
 ```{r}
 #| label: fig-pe-base
-#| fig-cap: "Base block (forced)."
+#| fig-cap: "Base block (forced). Centre CORK is Teagasc."
 #| eval: true
 #| fig-width: !expr pe_w(length(base_v))
 #| fig-height: !expr pe_h(length(base_v))
-pe_plot(base_v, BLK[1], "forced into every model", base = TRUE)   
+
+pe_plot(base_v, BLK[1], "forced into every model", base = TRUE)    
 ```
 
 * **Blood-pressure score and sex** are flat.
@@ -1189,7 +1190,7 @@ kable(misrep_site)
 * **Energy misreporting is common but does not change the conclusion**
   (@tbl-diet-misrep).
   * `r sum(DM$status == "under")` of `r nrow(DM)` diaries fall below the
-    Goldberg cut-off, more often at AUTH, CBG and Cork (@tbl-misrep-site).
+    Goldberg cut-off, more often at AUTH, CBG and CORK (@tbl-misrep-site).
   * Among plausible reporters the HEI estimate is unchanged.
   * The DII estimate moves negative, but its interval includes zero.
   * Under-reporting falls with adiposity, as expected.

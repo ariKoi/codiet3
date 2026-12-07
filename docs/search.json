@@ -234,7 +234,7 @@
     "href": "cmsi_prediction_model.html#cohort-and-outcome",
     "title": "A block-wise prediction model for the Composite Metabolic Syndrome Index",
     "section": "Cohort and outcome",
-    "text": "Cohort and outcome\nThe analysis dataset holds 271 visits from 144 participants (96 women, 48 men), with up to two visits each (V1 and V3), recruited at five centres:\n\nAUTH 63 visits;\nCBG 33;\nCork 86;\nICL 37;\nUVEG 52.\n\nThe outcome is the CMSI: 100 × the geometric mean of four desirability scores for BMI, triglycerides, HDL cholesterol and fasting glucose, each rising with a worse value. The index is treated as an ordinal outcome; for calibration it is dichotomised at its median, 46.37.",
+    "text": "Cohort and outcome\nThe analysis dataset holds 271 visits from 144 participants (96 women, 48 men), with up to two visits each (V1 and V3), recruited at five centres:\n\nAUTH 63 visits;\nCBG 33;\nCORK 86;\nICL 37;\nUVEG 52.\n\nThe outcome is the CMSI: 100 × the geometric mean of four desirability scores for BMI, triglycerides, HDL cholesterol and fasting glucose, each rising with a worse value. The index is treated as an ordinal outcome; for calibration it is dichotomised at its median, 46.37.",
     "crumbs": [
       "Metabolite Biomarkers & Clinical Prediction For Metabolic Syndrome",
       "Sections",
