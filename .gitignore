@@ -11,6 +11,7 @@ dat/
 results_figures_v6/
 results_figures_v7/
 results_figures_v8/
+paper_figures/
 
 *.xlsx
 *.xls
