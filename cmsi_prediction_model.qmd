@@ -693,9 +693,11 @@ base_v <- intersect(names(dat5)[CFG9$blocks[[1]]], inmod)
 
 pe_plot <- function(v, b, what, base = FALSE) {
   n  <- length(v); nc <- if (n == 1) 1L else 2L
-  csz <- dplyr::case_when(n == 1 ~ 0.6, n == 2 ~ 0.7, n == 4 ~ 0.72, n == 6 ~ 0.98, TRUE ~ 0.6)
+  csz <- dplyr::case_when(n == 1 ~ 0.6, n == 2 ~ 0.7, n == 4 ~ 0.72, n == 6 ~ 0.98, TRUE ~ 0.6)                  
   ttl <- sprintf("%s block: %s %s", BLK_SHORT[[b]],
                  if (n == 1) "the predictor" else sprintf("the %d predictors", n), what)
+  ttl <- stringr::str_wrap(ttl, width = if (n == 1) 50 else 80)   # 6 in vs 8 in wide
+
   args <- list(fit9, vars = v, ncol = nc, breaks = "quantile",
                break_probs = c(0, 0.25, 0.75, 1), tick_length = 4,
                caption_wrap = ifelse(n == 6, 100, 120), caption_size = csz,
@@ -825,7 +827,7 @@ pe_block("acylCar")
 #| eval: true
 #| fig-width: !expr pe_w(nb("ttp"))
 #| fig-height: !expr pe_h(nb("ttp"))
-pe_block("ttp")   
+pe_block("ttp")    
 ```
 
 Urinary hippurate declines across its whole range, 43 to 1,700 µmol/mmol
